@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CORE — Infrastructure that never sleeps</title>
+
+  <!-- Tailwind (Play CDN) so the utility classes from the Vue templates work as-is -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet" />
+
+  <style>
+    html { background: #080808; }
+    body { font-family: 'Inter', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif; }
+
+    /* =========================================================
+       EditorialIntro  (scoped under .ei-root)
+       ========================================================= */
+    .ei-root .cta:focus-visible { outline: 2px solid rgba(255, 255, 255, .6); outline-offset: 3px; }
+
+    /* =========================================================
+       Philosophy  (scoped under .about)
+       ========================================================= */
+    .about { --bg: #15140E; --cream: #ECE7D6; --muted: #8A897B; background: var(--bg); color: var(--cream); }
+    .about .heading { font-weight: 400; letter-spacing: -0.03em; line-height: 0.9; font-size: clamp(72px, 14vw, 184px); margin-bottom: clamp(48px, 9vw, 120px); }
+    .about .about-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    .about .label { font-size: 14px; letter-spacing: 0.01em; color: var(--muted); }
+    .about .body { display: flex; flex-direction: column; gap: 1.5em; max-width: 46ch; font-size: clamp(17px, 1.5vw, 20px); line-height: 1.5; letter-spacing: -0.01em; }
+    .about .body p { margin: 0; }
+    @media (min-width: 1024px) {
+      .about .about-grid { grid-template-columns: repeat(12, 1fr); gap: 32px; }
+      .about .label { grid-column: 1 / 4; }
+      .about .body { grid-column: 7 / 13; }
+    }
+    .about .media { margin-top: clamp(64px, 10vw, 140px); }
+    .about .frame { position: relative; width: 100%; height: 86svh; overflow: hidden; border-radius: 12px; clip-path: inset(0% 0% 0% 0% round 0px); }
+    .about .img-wrap { position: absolute; inset: 0; will-change: transform; }
+    .about .img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .about .mask { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.12em; margin-bottom: -0.12em; }
+    .about .word { display: inline-block; }
+    @media (prefers-reduced-motion: no-preference) {
+      .about .word { transform: translateY(120%); transition: transform 0.8s cubic-bezier(0.625, 0.05, 0, 1); transition-delay: calc(0.1s + var(--i, 0) * 0.2s + var(--line, 0) * 0.08s); }
+      .about.in .word { transform: translateY(0); }
+    }
+
+    /* =========================================================
+       SelectedWorks  (scoped under .sw-root)
+       ========================================================= */
+    .sw-root .works-grid { display: grid; grid-template-columns: 1fr; column-gap: 40px; row-gap: 128px; }
+    .sw-root .media { height: 512px; }
+    .sw-root .parallax-img { position: relative; top: -15%; height: 130%; will-change: transform; }
+    .sw-root .media img { transition: transform 0.6s ease-out; }
+    .sw-root .card:hover .media img { transform: scale(1.04); }
+    .sw-root .curtain { position: absolute; left: 0; right: 0; top: 0; height: 100%; background: #080808; z-index: 10; transition: height 1.2s cubic-bezier(0.625, 0.05, 0, 1); }
+    .sw-root .reveal.revealed .curtain { height: 0; }
+    @media (prefers-reduced-motion: reduce) { .sw-root .curtain { height: 0; } }
+    .sw-root .meta { position: relative; display: inline-block; overflow: hidden; }
+    .sw-root .meta-a, .sw-root .meta-b { display: block; transition: transform 0.3s ease-out; }
+    .sw-root .meta-b { position: absolute; inset: 0; transform: translateY(-100%); }
+    .sw-root .card:hover .meta-a { transform: translateY(100%); }
+    .sw-root .card:hover .meta-b { transform: translateY(0); }
+    .sw-root .mask { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.12em; margin-bottom: -0.12em; }
+    .sw-root .word { display: inline-block; }
+    @media (prefers-reduced-motion: no-preference) {
+      .sw-root .reveal { opacity: 0; transition: opacity 1.2s ease-out; }
+      .sw-root .reveal.revealed { opacity: 1; }
+      .sw-root .word { transform: translateY(120%); transition: transform 0.8s cubic-bezier(0.625, 0.05, 0, 1); transition-delay: calc(var(--word, 0) * 0.06s); }
+      .sw-root .heading.is-inview .word { transform: translateY(0); }
+    }
+    @media (min-width: 1024px) {
+      .sw-root .works-grid { grid-template-columns: 1fr 1fr; column-gap: 32px; row-gap: 192px; }
+      .sw-root .media { height: 624px; }
+    }
+  </style>
+</head>
+
+<body class="bg-[#080808] text-white">
+  <main>
+
+    <!-- ============ 1) EditorialIntro ============ -->
+    <section class="ei-root relative w-full bg-[#080808] text-white overflow-hidden isolate">
+      <div class="grid grid-cols-4 lg:grid-cols-12 lg:items-end gap-4 lg:gap-8 px-6 md:px-10 pt-28 md:pt-36 pb-10 md:pb-16">
+        <h1 class="col-span-4 lg:col-span-8 max-w-xl text-2xl lg:text-7xl font-normal tracking-tight lg:leading-[1.05]">
+          <span class="block overflow-hidden pb-[0.05em]"><span class="block hl-line">Infrastructure</span></span>
+          <span class="block overflow-hidden pb-[0.05em]"><span class="block hl-line">that never</span></span>
+          <span class="block overflow-hidden pb-[0.05em]"><span class="block hl-line">sleeps.</span></span>
+        </h1>
+        <div class="ei-aside col-span-4 flex flex-col gap-4">
+          <p class="text-xl tracking-tight leading-snug text-white/70">CORE is a data center and cloud infrastructure provider in Bangkok. We keep your systems online with redundant power, cooling and round-the-clock security, so your team can keep building.</p>
+          <a href="#rooms"
+            class="cta group inline-flex items-center justify-center w-fit h-8 px-4 py-2 rounded-md border border-white/80 text-sm lg:text-base uppercase tracking-tight transition-colors duration-300 hover:bg-white hover:text-[#080808]">
+            <span class="flex items-center gap-2 transition-transform duration-300 group-hover:translate-x-1">
+              Tour the facility
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+            </span>
+          </a>
+        </div>
+      </div>
+      <div class="ei-media relative w-full h-[56vh] md:h-[82vh] overflow-hidden">
+        <img class="ei-image absolute inset-x-0 top-[-12.5%] block w-full h-[125%] object-cover will-change-transform"
+          src="images/hero.png"
+          alt="A symmetrical data center aisle between rows of server racks, lit in blue and yellow" />
+      </div>
+    </section>
+
+    <!-- ============ 2) Philosophy ============ -->
+    <section class="about flex flex-col px-6 pt-16 pb-20 md:px-10 lg:pt-28 lg:pb-32">
+      <h2 class="line-block heading" style="--i: 0" data-split>Reliable, by design.</h2>
+      <div class="about-grid">
+        <p class="line-block label" style="--i: 1" data-split>Our approach</p>
+        <div class="body line-block" style="--i: 1">
+          <p data-split>We start with uptime: redundant power, N+1 cooling and multiple network paths, so a single failure never reaches your users.</p>
+          <p data-split>Then we remove the noise. Clean cabling, tight access control and clear monitoring mean every rack has a reason to be exactly where it is.</p>
+        </div>
+      </div>
+      <div class="media">
+        <div class="frame">
+          <div class="img-wrap">
+            <img class="img" src="images/about.png"
+              alt="An industrial data center with overhead cable trays and black server racks lit by red indicators" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 3) SelectedWorks (wrapped in #rooms) ============ -->
+    <div id="rooms">
+      <section class="sw-root flex flex-col gap-4 lg:gap-10 px-6 md:px-10 pt-8 lg:pt-24 pb-16 lg:pb-24 bg-[#080808] text-white">
+        <h2 class="text-3xl font-medium tracking-tight heading" data-split-word>Inside the facility</h2>
+        <div class="works-grid">
+
+          <a href="#rooms" class="flex flex-col gap-2 card group reveal lg:gap-4">
+            <div class="relative overflow-hidden rounded-md media">
+              <div class="parallax-img"><img src="images/blue.png" class="object-cover w-full h-full"
+                  alt="A blue-lit data center hall with rows of tall server racks and a cooling unit" /></div>
+              <div class="curtain"></div>
+            </div>
+            <div class="flex items-baseline justify-between">
+              <span class="text-base tracking-tight lg:text-lg">Blue Aisle</span>
+              <span class="text-base tracking-tight meta lg:text-lg text-white/50">
+                <span class="meta-a">Main hall</span><span class="meta-b" aria-hidden="true">Main hall</span>
+              </span>
+            </div>
+          </a>
+
+          <a href="#rooms" class="flex flex-col gap-2 card group reveal lg:gap-4">
+            <div class="relative overflow-hidden rounded-md media">
+              <div class="parallax-img"><img src="images/rack.png" class="object-cover w-full h-full"
+                  alt="A close-up of stacked server units with blue indicator lights and orange latches" /></div>
+              <div class="curtain"></div>
+            </div>
+            <div class="flex items-baseline justify-between">
+              <span class="text-base tracking-tight lg:text-lg">Orange Latch</span>
+              <span class="text-base tracking-tight meta lg:text-lg text-white/50">
+                <span class="meta-a">Server rack</span><span class="meta-b" aria-hidden="true">Server rack</span>
+              </span>
+            </div>
+          </a>
+
+          <a href="#rooms" class="flex flex-col gap-2 card group reveal lg:gap-4">
+            <div class="relative overflow-hidden rounded-md media">
+              <div class="parallax-img"><img src="images/corridor.png" class="object-cover w-full h-full"
+                  alt="A curved data center corridor with a glass railing and pink and blue neon lighting" /></div>
+              <div class="curtain"></div>
+            </div>
+            <div class="flex items-baseline justify-between">
+              <span class="text-base tracking-tight lg:text-lg">Neon Corridor</span>
+              <span class="text-base tracking-tight meta lg:text-lg text-white/50">
+                <span class="meta-a">Walkway</span><span class="meta-b" aria-hidden="true">Walkway</span>
+              </span>
+            </div>
+          </a>
+
+          <a href="#rooms" class="flex flex-col gap-2 card group reveal lg:gap-4">
+            <div class="relative overflow-hidden rounded-md media">
+              <div class="parallax-img"><img src="images/cyan.png" class="object-cover w-full h-full"
+                  alt="A data center hall with rows of racks showing green indicator lights under cool lighting" /></div>
+              <div class="curtain"></div>
+            </div>
+            <div class="flex items-baseline justify-between">
+              <span class="text-base tracking-tight lg:text-lg">Cyan Bay</span>
+              <span class="text-base tracking-tight meta lg:text-lg text-white/50">
+                <span class="meta-a">Storage hall</span><span class="meta-b" aria-hidden="true">Storage hall</span>
+              </span>
+            </div>
+          </a>
+
+        </div>
+      </section>
+    </div>
+
+  </main>
+
+  <!-- ===== libs: GSAP + ScrollTrigger + Lenis ===== -->
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.14/dist/lenis.min.js"></script>
+
+  <script>
+    gsap.registerPlugin(ScrollTrigger);
+    const REDUCE = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    /* ---- Lenis smooth scroll wired to ScrollTrigger (same as composables/useLenis.ts) ---- */
+    const lenis = new Lenis();
+    lenis.on('scroll', ScrollTrigger.update);
+    gsap.ticker.add((t) => lenis.raf(t * 1000));
+    gsap.ticker.lagSmoothing(0);
+
+    /* anchor links -> smooth scroll via Lenis */
+    document.querySelectorAll('a[href^="#"]').forEach((a) => {
+      a.addEventListener('click', (e) => {
+        const t = document.querySelector(a.getAttribute('href'));
+        if (t) { e.preventDefault(); lenis.scrollTo(t); }
+      });
+    });
+
+    /* helper: wrap each word of an element's text in .mask > .word (optionally index as --word) */
+    function splitWords(el, indexVar) {
+      const words = (el.textContent || '').split(/\s+/).filter(Boolean);
+      el.textContent = '';
+      words.forEach((w, i) => {
+        const mask = document.createElement('span'); mask.className = 'mask';
+        const word = document.createElement('span'); word.className = 'word';
+        if (indexVar) word.style.setProperty('--word', String(i));
+        word.textContent = w;
+        mask.appendChild(word);
+        el.appendChild(mask);
+        el.appendChild(document.createTextNode(' '));
+      });
+    }
+
+    /* ============ EditorialIntro ============ */
+    (function () {
+      const root = document.querySelector('.ei-root');
+      if (!root) return;
+      const lines = root.querySelectorAll('.hl-line');
+      const aside = root.querySelector('.ei-aside');
+      const media = root.querySelector('.ei-media');
+      const image = root.querySelector('.ei-image');
+
+      // entrance: headline rolls up line-by-line -> aside fades -> media clip-opens -> image un-zooms
+      const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+      tl.from(lines, { yPercent: 115, duration: 1, stagger: 0.08 })
+        .from(aside.children, { y: 24, opacity: 0, duration: 0.8, stagger: 0.12 }, '-=0.7')
+        .from(media, { clipPath: 'inset(100% 0% 0% 0%)', duration: 1.1 }, '-=0.9')
+        .from(image, { scale: 1.18, duration: 1.4, ease: 'power2.out' }, '<');
+
+      // parallax: image drifts -8% -> 8% of its own height, scrubbed to scroll
+      gsap.fromTo(image, { yPercent: -8 }, {
+        yPercent: 8, ease: 'none',
+        scrollTrigger: { trigger: media, start: 'top bottom', end: 'bottom top', scrub: true },
+      });
+    })();
+
+    /* ============ Philosophy ============ */
+    (function () {
+      const el = document.querySelector('.about');
+      if (!el) return;
+
+      // split heading / label / body-paragraphs into word masks
+      el.querySelectorAll('[data-split]').forEach((n) => splitWords(n));
+
+      const assignLines = (masks) => {
+        if (!masks.length) return;
+        let line = -1, lastTop = null;
+        masks.forEach((m) => {
+          const top = m.offsetTop;
+          if (lastTop === null || top - lastTop > 1) { line += 1; lastTop = top; }
+          m.style.setProperty('--line', String(line));
+        });
+      };
+      const measureLines = () => {
+        el.querySelectorAll('.line-block').forEach((b) => assignLines(b.querySelectorAll('.mask')));
+      };
+
+      if (REDUCE || !('IntersectionObserver' in window)) { el.classList.add('in'); return; }
+
+      let rafId = 0;
+      window.addEventListener('resize', () => {
+        if (rafId) return;
+        rafId = requestAnimationFrame(() => { rafId = 0; measureLines(); });
+      });
+
+      // text: measure line groups, then add .in so CSS rolls words up line-by-line
+      const io = new IntersectionObserver((entries) => {
+        if (entries.some((e) => e.isIntersecting)) { measureLines(); el.classList.add('in'); io.disconnect(); }
+      }, { threshold: 0.2, rootMargin: '0px 0px -10% 0px' });
+      requestAnimationFrame(() => requestAnimationFrame(() => io.observe(el)));
+
+      // image: clip-path expands from a small centred frame, scrubbed to scroll ("sticks to finger")
+      const media = el.querySelector('.media');
+      const frame = el.querySelector('.frame');
+      const wrap = el.querySelector('.img-wrap');
+      if (media) {
+        const st = { trigger: media, start: 'top bottom', end: 'center center', scrub: true, invalidateOnRefresh: true };
+        gsap.fromTo(frame, { clipPath: 'inset(34% 38% 34% 38% round 18px)' },
+          { clipPath: 'inset(0% 0% 0% 0% round 0px)', ease: 'none', scrollTrigger: { ...st } });
+        gsap.fromTo(wrap, { scale: 1.2 }, { scale: 1, ease: 'none', scrollTrigger: { ...st } });
+      }
+    })();
+
+    /* ============ SelectedWorks ============ */
+    (function () {
+      const el = document.querySelector('.sw-root');
+      if (!el) return;
+      const he = el.querySelector('.heading');
+      if (he) splitWords(he, true); // heading words carry --word index
+      const PARALLAX = [6, 10, 5, 8];
+
+      if (REDUCE) {
+        he && he.classList.add('is-inview');
+        el.querySelectorAll('.reveal').forEach((i) => i.classList.add('revealed'));
+        return;
+      }
+
+      // heading roll-up (one-shot)
+      if (he && 'IntersectionObserver' in window) {
+        const io = new IntersectionObserver((es) => {
+          if (es.some((e) => e.isIntersecting)) { he.classList.add('is-inview'); io.disconnect(); }
+        }, { threshold: 0.15, rootMargin: '0px 0px -10% 0px' });
+        requestAnimationFrame(() => requestAnimationFrame(() => io.observe(he)));
+      } else if (he) { he.classList.add('is-inview'); }
+
+      // curtain reveal, queued one-by-one in reading order
+      if ('IntersectionObserver' in window) {
+        const queue = []; let draining = false;
+        const drainNext = () => {
+          const item = queue.shift();
+          if (!item) { draining = false; return; }
+          item.classList.add('revealed');
+          setTimeout(drainNext, 75);
+        };
+        const io = new IntersectionObserver((entries) => {
+          entries.filter((e) => e.isIntersecting)
+            .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top || a.boundingClientRect.left - b.boundingClientRect.left)
+            .forEach((e) => { queue.push(e.target); io.unobserve(e.target); });
+          if (queue.length && !draining) { draining = true; setTimeout(drainNext, 100); }
+        }, { threshold: 0.15, rootMargin: '0px 0px -10% 0px' });
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          el.querySelectorAll('.reveal').forEach((item) => {
+            if (item.getBoundingClientRect().bottom <= 0) item.classList.add('revealed');
+            else io.observe(item);
+          });
+        }));
+      } else {
+        el.querySelectorAll('.reveal').forEach((i) => i.classList.add('revealed'));
+      }
+
+      // per-image parallax drift, scrubbed to scroll (different depth each)
+      el.querySelectorAll('.parallax-img').forEach((p, idx) => {
+        const amt = PARALLAX[idx % PARALLAX.length];
+        gsap.fromTo(p, { yPercent: -amt }, {
+          yPercent: amt, ease: 'none',
+          scrollTrigger: { trigger: p, start: 'top bottom', end: 'bottom top', scrub: true, invalidateOnRefresh: true },
+        });
+      });
+    })();
+  </script>
+</body>
+
+</html>
