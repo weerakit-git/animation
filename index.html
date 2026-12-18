@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>CORE — Infrastructure that never sleeps</title>
+  <title>SIM — Infrastructure that never sleeps</title>
 
   <!-- Tailwind (Play CDN) so the utility classes from the Vue templates work as-is -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -14,113 +14,2730 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet" />
 
   <style>
-    html { background: #080808; }
-    body { font-family: 'Inter', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif; }
+    html {
+      background: #ffffff;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+    }
+
+    /* prevent native image/video drag ghost site-wide */
+    img,
+    video,
+    svg,
+    picture,
+    a {
+      -webkit-user-drag: none;
+      -khtml-user-drag: none;
+      -moz-user-drag: none;
+      -o-user-drag: none;
+      user-drag: none;
+    }
 
     /* =========================================================
-       EditorialIntro  (scoped under .ei-root)
+       ScrollMorphBar header  (ported from ScrollMorphBar.vue, scoped under .smb)
        ========================================================= */
-    .ei-root .cta:focus-visible { outline: 2px solid rgba(255, 255, 255, .6); outline-offset: 3px; }
+    @property --smb-p {
+      syntax: "<number>";
+      inherits: true;
+      initial-value: 0;
+    }
+
+    .smb {
+      --smb-p: 0;
+      --smb-top: 0px;
+      --smb-shell-w: 1120px;
+      --smb-h-top: 88px;
+      --smb-h-pill: 64px;
+      --smb-pad-top: 14px;
+      --smb-pad-side: 24px;
+      --smb-ease: cubic-bezier(.22, 1, .36, 1);
+      --smb-surface-rgb: 22, 15, 14;
+      --smb-surface-alpha: .72;
+      --smb-surface-border: .09;
+      --smb-surface-blur: 26px;
+      --smb-surface-sat: 150%;
+      position: relative;
+      color: #fff;
+    }
+
+    /* ---------- bar ---------- */
+    .smb-header {
+      position: fixed;
+      top: var(--smb-top);
+      left: 0;
+      right: 0;
+      z-index: 100;
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+      padding: calc(var(--smb-p) * var(--smb-pad-top)) calc(var(--smb-p) * var(--smb-pad-side)) 0;
+      will-change: padding;
+    }
+
+    .smb-shell {
+      position: relative;
+      pointer-events: auto;
+      width: 100%;
+      margin-inline: calc(var(--smb-p) * max(0px, (100vw - var(--smb-pad-side) * 2 - var(--smb-shell-w)) / 2));
+      height: calc(var(--smb-h-top) - var(--smb-p) * (var(--smb-h-top) - var(--smb-h-pill)));
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      padding-left: calc(40px - var(--smb-p) * 12px);
+      padding-right: calc(40px - var(--smb-p) * 30px);
+      border-radius: calc(var(--smb-p) * 999px);
+      background: rgba(var(--smb-surface-rgb), calc(var(--smb-p) * .45));
+      border: 1px solid rgba(255, 255, 255, calc(var(--smb-p) * var(--smb-surface-border)));
+      backdrop-filter: blur(calc(var(--smb-p) * var(--smb-surface-blur))) saturate(calc(100% + var(--smb-p) * (var(--smb-surface-sat) - 100%)));
+      -webkit-backdrop-filter: blur(calc(var(--smb-p) * var(--smb-surface-blur))) saturate(calc(100% + var(--smb-p) * (var(--smb-surface-sat) - 100%)));
+      box-shadow: 0 calc(var(--smb-p) * 18px) calc(var(--smb-p) * 45px) rgba(0, 0, 0, calc(var(--smb-p) * .35));
+      will-change: height, margin, padding, border-radius;
+    }
+
+    .smb-brand {
+      display: inline-flex;
+      align-items: center;
+      flex: 0 0 auto;
+      color: #fff;
+      text-decoration: none;
+      font-size: 19px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .smb-brand img {
+      display: block;
+      height: 32px;
+      width: auto;
+    }
+
+    /* dim/blur the page behind an open desktop dropdown */
+    .smb-scrim {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(5, 3, 3, .72);
+      backdrop-filter: blur(16px) saturate(120%);
+      -webkit-backdrop-filter: blur(16px) saturate(120%);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity .35s var(--smb-ease), visibility 0s linear .35s;
+    }
+
+    .smb.is-menu-open .smb-scrim {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transition: opacity .35s var(--smb-ease), visibility 0s linear 0s;
+    }
+
+    /* ---------- horizontal nav ---------- */
+    .smb-nav {
+      flex: 1 1 auto;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: calc(34px - var(--smb-p) * 4px);
+      min-width: 0;
+    }
+
+    .smb-nav-item {
+      position: static;
+      display: flex;
+      align-items: center;
+    }
+
+    .smb-nav-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: rgba(255, 255, 255, .92);
+      text-decoration: none;
+      font: inherit;
+      font-size: 15px;
+      font-weight: 500;
+      letter-spacing: .01em;
+      line-height: 1;
+      white-space: nowrap;
+      background: none;
+      border: 0;
+      padding: 0;
+      cursor: pointer;
+      transition: color .25s ease;
+    }
+
+    .smb-nav-link:hover {
+      color: #fff;
+    }
+
+    .smb-nav-link:focus {
+      outline: none;
+    }
+
+    .smb-nav-link:focus-visible {
+      outline: 2px solid rgba(255, 255, 255, .6);
+      outline-offset: 6px;
+      border-radius: 4px;
+    }
+
+    .smb-caret {
+      width: 10px;
+      height: 10px;
+      opacity: .75;
+      transition: transform .35s var(--smb-ease), opacity .25s ease;
+    }
+
+    .smb-nav-item.is-open>.smb-nav-link {
+      color: #fff;
+    }
+
+    .smb-nav-item.is-open>.smb-nav-link .smb-caret {
+      transform: rotate(180deg);
+      opacity: 1;
+    }
+
+    /* ---------- dropdown panel ---------- */
+    .smb-panel {
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      width: min(760px, calc(100vw - 48px));
+      padding-top: calc(14px + var(--smb-p) * 6px);
+      opacity: 0;
+      visibility: hidden;
+      transform: translateX(-50%) translateY(-10px) scale(.985);
+      transform-origin: center top;
+      transition: opacity .3s var(--smb-ease), transform .45s var(--smb-ease), visibility 0s linear .45s;
+    }
+
+    .smb-nav-item.is-open .smb-panel {
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(-50%) translateY(0) scale(1);
+      transition: opacity .3s var(--smb-ease), transform .55s var(--smb-ease), visibility 0s linear 0s;
+    }
+
+    .smb-panel-inner {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.02fr);
+      gap: 8px;
+      padding: 8px;
+      border-radius: 24px;
+      background: rgba(var(--smb-surface-rgb), var(--smb-surface-alpha));
+      border: 1px solid rgba(255, 255, 255, var(--smb-surface-border));
+      backdrop-filter: blur(var(--smb-surface-blur)) saturate(var(--smb-surface-sat));
+      -webkit-backdrop-filter: blur(var(--smb-surface-blur)) saturate(var(--smb-surface-sat));
+      box-shadow: 0 28px 70px rgba(0, 0, 0, .45);
+    }
+
+    .smb-panel-list {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      padding: 6px 2px;
+    }
+
+    .smb-panel-item {
+      display: block;
+      padding: 13px 16px;
+      border-radius: 14px;
+      text-decoration: none;
+      background: transparent;
+      transition: background-color .3s var(--smb-ease);
+    }
+
+    .smb-panel-item:hover,
+    .smb-panel-item:focus-visible {
+      background: rgba(255, 255, 255, .07);
+      outline: none;
+    }
+
+    .smb-panel-item-title {
+      display: block;
+      color: #fff;
+      font-size: 16px;
+      font-weight: 500;
+      letter-spacing: -.01em;
+      margin-bottom: 4px;
+    }
+
+    .smb-panel-item-desc {
+      display: block;
+      color: rgba(255, 255, 255, .62);
+      font-size: 13.5px;
+      line-height: 1.4;
+      max-width: 28ch;
+      transition: color .3s ease;
+    }
+
+    .smb-panel-item:hover .smb-panel-item-desc {
+      color: rgba(255, 255, 255, .78);
+    }
+
+    .smb-panel-media {
+      position: relative;
+      border-radius: 17px;
+      overflow: hidden;
+      min-height: 300px;
+      background: rgba(255, 255, 255, .05);
+    }
+
+    .smb-panel-media-img {
+      position: absolute;
+      inset: 0;
+      background-size: cover;
+      background-position: center;
+      opacity: 0;
+      transform: scale(1.04);
+      transition: opacity .45s var(--smb-ease), transform .8s var(--smb-ease);
+    }
+
+    .smb-panel-media-img.is-active {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    /* ---------- mega (3-column: categories -> subcategories -> media) ---------- */
+    .smb-panel--mega {
+      width: min(920px, calc(100vw - 48px));
+    }
+
+    .smb-panel--mega .smb-panel-inner {
+      grid-template-columns: minmax(0, 0.95fr) minmax(0, 0.82fr) minmax(0, 1.05fr);
+    }
+
+    .smb-panel--mega .smb-panel-item.is-active {
+      background: rgba(255, 255, 255, .07);
+    }
+
+    .smb-item-caret {
+      width: 11px;
+      height: 11px;
+      margin-left: 6px;
+      opacity: 0;
+      transform: translateX(-4px);
+      transition: opacity .25s ease, transform .3s var(--smb-ease);
+      vertical-align: middle;
+    }
+
+    .smb-panel-item.is-active .smb-item-caret {
+      opacity: .7;
+      transform: translateX(0);
+    }
+
+    .smb-panel-item-title {
+      display: flex;
+      align-items: center;
+    }
+
+    .smb-panel-sub {
+      position: relative;
+      min-height: 300px;
+    }
+
+    .smb-sub-group {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 2px;
+      padding: 6px 2px;
+      opacity: 0;
+      visibility: hidden;
+      transform: translateY(6px);
+      transition: opacity .35s var(--smb-ease), transform .45s var(--smb-ease), visibility 0s linear .35s;
+    }
+
+    .smb-sub-group.is-active {
+      opacity: 1;
+      visibility: visible;
+      transform: none;
+      transition: opacity .35s var(--smb-ease), transform .45s var(--smb-ease), visibility 0s linear 0s;
+    }
+
+    .smb-sub-label {
+      display: block;
+      padding: 4px 14px 10px;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, .4);
+    }
+
+    .smb-sub-link {
+      display: block;
+      padding: 9px 14px;
+      border-radius: 10px;
+      color: rgba(255, 255, 255, .72);
+      font-size: 14.5px;
+      letter-spacing: -.01em;
+      text-decoration: none;
+      transition: background-color .25s var(--smb-ease), color .25s ease;
+    }
+
+    .smb-sub-link:hover,
+    .smb-sub-link:focus-visible {
+      background: rgba(255, 255, 255, .07);
+      color: #fff;
+      outline: none;
+    }
+
+    /* ---------- cards panel ---------- */
+    .smb-panel--cards {
+      width: min(680px, calc(100vw - 48px));
+    }
+
+    .smb-panel--cards .smb-panel-inner {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .smb-card {
+      position: relative;
+      display: block;
+      aspect-ratio: 3 / 4;
+      border-radius: 17px;
+      overflow: hidden;
+      text-decoration: none;
+      background: rgba(255, 255, 255, .05);
+      isolation: isolate;
+    }
+
+    .smb-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: var(--smb-card-img) center / cover no-repeat;
+      transform: scale(1);
+      transition: transform .8s var(--smb-ease);
+      z-index: -2;
+    }
+
+    .smb-card:hover::before,
+    .smb-card:focus-visible::before {
+      transform: scale(1.06);
+    }
+
+    .smb-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(0, 0, 0, .78) 0%, rgba(0, 0, 0, .45) 26%, rgba(0, 0, 0, .08) 52%, rgba(0, 0, 0, 0) 72%);
+      z-index: -1;
+    }
+
+    .smb-card:focus-visible {
+      outline: 2px solid rgba(255, 255, 255, .7);
+      outline-offset: 2px;
+    }
+
+    .smb-card-body {
+      position: absolute;
+      inset: auto 0 0 0;
+      padding: 20px;
+    }
+
+    .smb-card-title {
+      display: block;
+      color: #fff;
+      font-size: 17px;
+      font-weight: 500;
+      letter-spacing: -.01em;
+      margin-bottom: 5px;
+    }
+
+    .smb-card-desc {
+      display: block;
+      color: rgba(255, 255, 255, .74);
+      font-size: 13.5px;
+      line-height: 1.4;
+      max-width: 24ch;
+    }
+
+    /* ---------- CTA ---------- */
+    .smb-cta {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: calc(46px - var(--smb-p) * 2px);
+      padding: 0 26px;
+      border-radius: 999px;
+      background: #fff;
+      color: #14100f;
+      font-size: 15px;
+      font-weight: 500;
+      line-height: 1;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background-color .2s ease, transform .2s var(--smb-ease);
+    }
+
+    .smb-cta:hover {
+      background: #ececec;
+    }
+
+    .smb-cta:active {
+      transform: scale(.97);
+    }
+
+    /* ---------- hamburger + mobile sheet ---------- */
+    .smb-toggle {
+      display: none;
+      flex: 0 0 auto;
+      width: 42px;
+      height: 42px;
+      padding: 0;
+      margin-right: -6px;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: #fff;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .smb-toggle-bars {
+      position: relative;
+      display: block;
+      width: 20px;
+      height: 12px;
+      margin: 0 auto;
+    }
+
+    .smb-toggle-bars i {
+      position: absolute;
+      left: 0;
+      width: 100%;
+      height: 1.5px;
+      border-radius: 2px;
+      background: currentColor;
+      transition: transform .45s var(--smb-ease), opacity .25s ease;
+    }
+
+    .smb-toggle-bars i:nth-child(1) {
+      top: 1px;
+    }
+
+    .smb-toggle-bars i:nth-child(2) {
+      bottom: 1px;
+    }
+
+    .smb-toggle[aria-expanded="true"] .smb-toggle-bars i:nth-child(1) {
+      transform: translateY(4.25px) rotate(45deg);
+    }
+
+    .smb-toggle[aria-expanded="true"] .smb-toggle-bars i:nth-child(2) {
+      transform: translateY(-4.25px) rotate(-45deg);
+    }
+
+    .smb-sheet {
+      position: fixed;
+      inset: var(--smb-top) 0 0 0;
+      z-index: 90;
+      background: rgba(var(--smb-surface-rgb), .94);
+      backdrop-filter: blur(var(--smb-surface-blur)) saturate(var(--smb-surface-sat));
+      -webkit-backdrop-filter: blur(var(--smb-surface-blur)) saturate(var(--smb-surface-sat));
+      opacity: 0;
+      transition: opacity .35s var(--smb-ease);
+    }
+
+    .smb-sheet.is-open {
+      opacity: 1;
+    }
+
+    .smb-sheet[hidden] {
+      display: none;
+    }
+
+    .smb-sheet-scroll {
+      height: 100%;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      display: flex;
+      flex-direction: column;
+      padding: 104px 20px calc(28px + env(safe-area-inset-bottom));
+    }
+
+    .smb-sheet-nav {
+      flex: 1 0 auto;
+    }
+
+    .smb-group,
+    .smb-sheet-nav>.smb-sheet-row,
+    .smb-sheet-cta {
+      opacity: 0;
+      transform: translateY(14px);
+      transition: opacity .45s var(--smb-ease), transform .55s var(--smb-ease);
+    }
+
+    .smb-sheet.is-open .smb-group,
+    .smb-sheet.is-open .smb-sheet-nav>.smb-sheet-row,
+    .smb-sheet.is-open .smb-sheet-cta {
+      opacity: 1;
+      transform: none;
+    }
+
+    .smb-sheet.is-open .smb-sheet-nav>*:nth-child(1) {
+      transition-delay: .06s;
+    }
+
+    .smb-sheet.is-open .smb-sheet-nav>*:nth-child(2) {
+      transition-delay: .12s;
+    }
+
+    .smb-sheet.is-open .smb-sheet-nav>*:nth-child(3) {
+      transition-delay: .18s;
+    }
+
+    .smb-sheet.is-open .smb-sheet-nav>*:nth-child(4) {
+      transition-delay: .24s;
+    }
+
+    .smb-sheet.is-open .smb-sheet-cta {
+      transition-delay: .3s;
+    }
+
+    .smb-sheet-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      width: 100%;
+      padding: 22px 4px;
+      border: 0;
+      border-bottom: 1px solid rgba(255, 255, 255, .09);
+      background: none;
+      color: #fff;
+      font-family: inherit;
+      font-size: 28px;
+      font-weight: 500;
+      letter-spacing: -.02em;
+      line-height: 1;
+      text-align: left;
+      text-decoration: none;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .smb-sheet-caret {
+      width: 18px;
+      height: 18px;
+      flex: 0 0 auto;
+      opacity: .6;
+      transition: transform .45s var(--smb-ease), opacity .25s ease;
+    }
+
+    .smb-sheet-row[aria-expanded="true"] .smb-sheet-caret {
+      transform: rotate(180deg);
+      opacity: 1;
+    }
+
+    .smb-drawer {
+      height: 0;
+      overflow: hidden;
+      transition: height .5s var(--smb-ease);
+    }
+
+    .smb-group.is-open .smb-drawer {
+      height: var(--smb-drawer-h, 0px);
+    }
+
+    .smb-drawer-inner {
+      min-height: 0;
+      opacity: 0;
+      transition: opacity .35s var(--smb-ease);
+    }
+
+    .smb-group.is-open .smb-drawer-inner {
+      opacity: 1;
+      transition-delay: .1s;
+    }
+
+    .smb-sheet-item {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 4px;
+      text-decoration: none;
+    }
+
+    .smb-thumb {
+      flex: 0 0 auto;
+      width: 56px;
+      height: 56px;
+      border-radius: 12px;
+      background-size: cover;
+      background-position: center;
+    }
+
+    .smb-sheet-item-text b {
+      display: block;
+      color: #fff;
+      font-size: 16px;
+      font-weight: 500;
+      margin-bottom: 3px;
+    }
+
+    .smb-sheet-item-text em {
+      display: block;
+      color: rgba(255, 255, 255, .62);
+      font-size: 13.5px;
+      font-style: normal;
+      line-height: 1.4;
+    }
+
+    .smb-sheet-cards {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      padding: 16px 0 6px;
+    }
+
+    .smb-sheet-cards .smb-card-title {
+      font-size: 15px;
+    }
+
+    .smb-sheet-cards .smb-card-desc {
+      font-size: 12.5px;
+    }
+
+    .smb-sheet-cards .smb-card-body {
+      padding: 14px;
+    }
+
+    .smb-sheet-cta {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 54px;
+      min-height: 54px;
+      margin-top: 32px;
+      border-radius: 999px;
+      background: #fff;
+      color: #14100f;
+      font-size: 16px;
+      font-weight: 500;
+      text-decoration: none;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+
+      .smb-header,
+      .smb-shell {
+        will-change: auto;
+      }
+    }
+
+    @media (max-width: 900px) {
+      .smb {
+        --smb-pad-side: 14px;
+        --smb-pad-top: 12px;
+        --smb-h-top: 76px;
+        --smb-h-pill: 60px;
+      }
+
+      .smb-nav,
+      .smb-cta {
+        display: none;
+      }
+
+      .smb-toggle {
+        display: block;
+      }
+
+      .smb-shell {
+        justify-content: space-between;
+        padding-left: calc(22px - var(--smb-p) * 2px);
+        padding-right: calc(22px - var(--smb-p) * 2px);
+      }
+    }
+
+    @media (min-width: 901px) {
+      .smb-sheet {
+        display: none;
+      }
+    }
+
+    @media (max-width: 400px) {
+      .smb-sheet-row {
+        font-size: 25px;
+        padding: 19px 4px;
+      }
+
+      .smb-sheet-cards {
+        grid-template-columns: 1fr;
+      }
+
+      .smb-sheet-cards .smb-card {
+        aspect-ratio: 16 / 10;
+      }
+    }
+
+    /* =========================================================
+       Hero  (Huly-style spotlight, scoped under .hero2)
+       ========================================================= */
+    .hero2 {
+      --hero-mask-size: 340px;
+      --hero-mask-x: -100%;
+      --hero-mask-y: -100%;
+      --grey-1: #080808;
+      position: relative;
+      isolation: isolate;
+      height: 100svh;
+      min-height: 580px;
+      overflow: hidden;
+      background: var(--grey-1);
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+    }
+
+    .hero2 *,
+    .hero2 *::before,
+    .hero2 *::after {
+      box-sizing: border-box;
+    }
+
+    .hero2 img,
+    .hero2 video {
+      -webkit-user-drag: none;
+      user-select: none;
+    }
+
+    /* spotlight video layer */
+    .hero2-illus {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    .hero2-bg {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+
+    .hero2-vid {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* intro zoom-settle: one-shot on load (scale only, no fade, no scroll link → no shimmer) */
+    @media (prefers-reduced-motion: no-preference) {
+      .hero2-vid {
+        animation: hero2-img-zoom 2s cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+    }
+
+    @keyframes hero2-img-zoom {
+      from {
+        transform: scale(1.1);
+      }
+
+      to {
+        transform: scale(1);
+      }
+    }
+
+    .hero2-scrim {
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(to right, rgba(8, 8, 8, .9) 0%, rgba(8, 8, 8, .6) 36%, rgba(8, 8, 8, .18) 64%, rgba(8, 8, 8, 0) 84%),
+        linear-gradient(to top, rgba(8, 8, 8, .78) 0%, rgba(8, 8, 8, .3) 30%, rgba(8, 8, 8, 0) 56%);
+    }
+
+    /* content */
+    .hero2-inner {
+      position: relative;
+      z-index: 30;
+      max-width: 760px;
+      padding: 0 clamp(24px, 5vw, 40px) clamp(80px, 13vh, 170px);
+    }
+
+    /* scroll squeeze: a border frame that tracks the clip-path inset (set from JS) */
+    .hero2-frame {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      pointer-events: none;
+      border: 2px solid rgba(255, 255, 255, .55);
+      border-radius: 0;
+      opacity: 0;
+    }
+
+    .hero2-title {
+      margin: 0;
+      font-size: clamp(2.25rem, 7vw, 5rem);
+      line-height: 1.02;
+      font-weight: 600;
+      letter-spacing: -.02em;
+      color: #f5f5f5;
+    }
+
+    /* SplitText moves the text into per-line children, each inside an overflow-clip mask and then
+       transformed for the roll-up. A background-clip:text gradient on a transformed element escapes
+       the mask's clip in Chromium (the text paints twice — once clipped, once as a ghost outside the
+       box), so the generated line uses a solid colour instead. */
+    .hero2-title .hero-line {
+      color: #f5f5f5;
+    }
+
+    .hero2-sub {
+      max-width: 30rem;
+      margin: 18px 0 0;
+      font-size: 18px;
+      line-height: 1.45;
+      letter-spacing: -.01em;
+      color: rgba(255, 255, 255, .6);
+    }
+
+    /* ════ Huly CTA button (orange glow ball) ════ */
+    .cta-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      z-index: 10;
+      margin-top: 36px;
+    }
+
+    .btn-glow {
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      will-change: transform;
+    }
+
+    .border-button-light {
+      position: relative;
+      height: 100%;
+      width: 100%;
+      border-radius: 9999px;
+      border: 1px solid transparent;
+      background: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0)) padding-box,
+        linear-gradient(103.7deg, rgba(188, 155, 143, .1) 38.66%, rgba(233, 132, 99, .1) 68.55%, rgb(233, 132, 99) 85.01%, rgb(255, 255, 255) 92.12%) border-box;
+    }
+
+    .border-button-light::before {
+      content: "";
+      position: absolute;
+      inset: -2px;
+      border-radius: 9999px;
+      border: 2px solid transparent;
+      box-sizing: content-box;
+      z-index: 30;
+      filter: blur(7px);
+      background: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0)) padding-box,
+        linear-gradient(91.96deg, rgba(255, 177, 153, 0) 6.11%, rgba(255, 177, 153, .2) 53.57%, rgb(255, 121, 80) 93.6%) border-box;
+    }
+
+    .border-button-light-blur::before {
+      content: "";
+      position: absolute;
+      top: -2px;
+      left: -2px;
+      width: 100%;
+      height: 100%;
+      box-sizing: content-box;
+      border: 2px solid transparent;
+      border-radius: 9999px;
+      z-index: 10;
+      filter: blur(2px);
+      background: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0)) padding-box,
+        linear-gradient(97.68deg, rgba(255, 177, 153, 0) 38.1%, rgba(255, 177, 153, .2) 82.47%, rgb(255, 121, 80) 93.3%) border-box;
+    }
+
+    .border-button-light-blur::after {
+      content: "";
+      position: absolute;
+      top: -3px;
+      left: -3px;
+      width: 100%;
+      height: 100%;
+      box-sizing: content-box;
+      border: 3px solid transparent;
+      border-radius: 9999px;
+      z-index: 20;
+      filter: blur(15px);
+      background: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0)) padding-box,
+        linear-gradient(91.88deg, rgba(255, 137, 100, .2) 46.45%, rgb(205, 49, 0) 98.59%) border-box;
+    }
+
+    .flip-grad .border-button-light {
+      background: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0)) padding-box,
+        linear-gradient(256.3deg, rgba(188, 155, 143, .1) 38.66%, rgba(233, 132, 99, .1) 68.55%, rgb(233, 132, 99) 85.01%, rgb(255, 255, 255) 92.12%) border-box;
+    }
+
+    .flip-grad .border-button-light::before {
+      background: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0)) padding-box,
+        linear-gradient(268.04deg, rgba(255, 177, 153, 0) 6.11%, rgba(255, 177, 153, .2) 53.57%, rgb(255, 121, 80) 93.6%) border-box;
+    }
+
+    .flip-grad.border-button-light-blur::before {
+      background: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0)) padding-box,
+        linear-gradient(262.32deg, rgba(255, 177, 153, 0) 38.1%, rgba(255, 177, 153, .2) 82.47%, rgb(255, 121, 80) 93.3%) border-box;
+    }
+
+    .flip-grad.border-button-light-blur::after {
+      background: linear-gradient(rgba(0, 0, 0, 0), rgba(0, 0, 0, 0)) padding-box,
+        linear-gradient(268.12deg, rgba(255, 137, 100, .2) 46.45%, rgb(205, 49, 0) 98.59%) border-box;
+    }
+
+    .cta-btn {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 44px;
+      padding-left: 62px;
+      padding-right: 54px;
+      border-radius: 9999px;
+      border: 1px solid rgba(255, 255, 255, .6);
+      background: #d1d1d1;
+      overflow: hidden;
+      text-decoration: none;
+      text-transform: uppercase;
+      font-weight: 700;
+      font-size: 12px;
+      letter-spacing: -.015em;
+      transition: all .2s;
+    }
+
+    .cta-btn:focus-visible {
+      outline: 2px solid rgba(255, 255, 255, .7);
+      outline-offset: 3px;
+    }
+
+    .cta-ball {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      z-index: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 103px;
+      width: 204px;
+      pointer-events: none;
+      transform: translate(-50%, -50%) translateX(0) translateZ(0);
+    }
+
+    .cta-ball-core {
+      position: absolute;
+      top: 50%;
+      height: 121px;
+      width: 121px;
+      transform: translateY(-50%);
+      background: radial-gradient(50% 50% at 50% 50%, #FFFFF5 3.5%, #FFAA81 26.5%, #FFDA9F 37.5%, rgba(255, 170, 129, .5) 49%, rgba(210, 106, 58, 0) 92.5%);
+    }
+
+    .cta-ball-halo {
+      position: absolute;
+      top: 50%;
+      height: 103px;
+      width: 204px;
+      transform: translateY(-50%);
+      filter: blur(5px);
+      background: radial-gradient(43.3% 44.23% at 50% 49.51%, #FFFFF7 29%, #FFFACD 48.5%, #F4D2BF 60.71%, hsla(15, 5%, 83%, 0) 100%);
+    }
+
+    .cta-label {
+      position: relative;
+      z-index: 10;
+      color: #5A250A;
+    }
+
+    /* bottom fade */
+    .fade-bottom {
+      display: none;
+    }
 
     /* =========================================================
        Philosophy  (scoped under .about)
        ========================================================= */
-    .about { --bg: #15140E; --cream: #ECE7D6; --muted: #8A897B; background: var(--bg); color: var(--cream); }
-    .about .heading { font-weight: 400; letter-spacing: -0.03em; line-height: 0.9; font-size: clamp(72px, 14vw, 184px); margin-bottom: clamp(48px, 9vw, 120px); }
-    .about .about-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
-    .about .label { font-size: 14px; letter-spacing: 0.01em; color: var(--muted); }
-    .about .body { display: flex; flex-direction: column; gap: 1.5em; max-width: 46ch; font-size: clamp(17px, 1.5vw, 20px); line-height: 1.5; letter-spacing: -0.01em; }
-    .about .body p { margin: 0; }
-    @media (min-width: 1024px) {
-      .about .about-grid { grid-template-columns: repeat(12, 1fr); gap: 32px; }
-      .about .label { grid-column: 1 / 4; }
-      .about .body { grid-column: 7 / 13; }
+    .about {
+      --bg: #ffffff;
+      --cream: #0a0a0a;
+      --muted: #6b6b6b;
+      background: var(--bg);
+      color: var(--cream);
     }
-    .about .media { margin-top: clamp(64px, 10vw, 140px); }
-    .about .frame { position: relative; width: 100%; height: 86svh; overflow: hidden; border-radius: 12px; clip-path: inset(0% 0% 0% 0% round 0px); }
-    .about .img-wrap { position: absolute; inset: 0; will-change: transform; }
-    .about .img { display: block; width: 100%; height: 100%; object-fit: cover; }
-    .about .mask { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.12em; margin-bottom: -0.12em; }
-    .about .word { display: inline-block; }
+
+    .about .heading {
+      font-weight: 400;
+      letter-spacing: -0.03em;
+      line-height: 0.9;
+      font-size: clamp(72px, 14vw, 184px);
+      margin-bottom: clamp(48px, 9vw, 120px);
+    }
+
+    .about .about-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    .about .label {
+      font-size: 14px;
+      letter-spacing: 0.01em;
+      color: var(--muted);
+    }
+
+    .about .body {
+      display: flex;
+      flex-direction: column;
+      gap: 1.5em;
+      max-width: 46ch;
+      font-size: clamp(17px, 1.5vw, 20px);
+      line-height: 1.5;
+      letter-spacing: -0.01em;
+    }
+
+    .about .body p {
+      margin: 0;
+    }
+
+    @media (min-width: 1024px) {
+      .about .about-grid {
+        grid-template-columns: repeat(12, 1fr);
+        gap: 32px;
+      }
+
+      .about .label {
+        grid-column: 1 / 4;
+      }
+
+      .about .body {
+        grid-column: 7 / 13;
+      }
+    }
+
+    .about .media {
+      margin-top: clamp(64px, 10vw, 140px);
+      margin-left: -1.5rem;
+      margin-right: -1.5rem;
+    }
+
+    @media (min-width: 768px) {
+      .about .media {
+        margin-left: -2.5rem;
+        margin-right: -2.5rem;
+      }
+    }
+
+    .about .frame {
+      position: relative;
+      width: 100%;
+      height: 86svh;
+      overflow: hidden;
+      border-radius: 0;
+      clip-path: inset(0% 0% 0% 0% round 0px);
+    }
+
+    /* taller than the frame so the scroll zoom/drift never reveals an edge (cta.vue-style) */
+    .about .img-wrap {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: -20%;
+      height: 140%;
+      will-change: transform;
+    }
+
+    .about .img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .about .mask {
+      display: inline-block;
+      overflow: hidden;
+      vertical-align: top;
+      padding-bottom: 0.12em;
+      margin-bottom: -0.12em;
+    }
+
+    .about .word {
+      display: inline-block;
+    }
+
     @media (prefers-reduced-motion: no-preference) {
-      .about .word { transform: translateY(120%); transition: transform 0.8s cubic-bezier(0.625, 0.05, 0, 1); transition-delay: calc(0.1s + var(--i, 0) * 0.2s + var(--line, 0) * 0.08s); }
-      .about.in .word { transform: translateY(0); }
+      .about .word {
+        transform: translateY(120%);
+        transition: transform 1.15s cubic-bezier(0.625, 0.05, 0, 1);
+        transition-delay: calc(0.12s + var(--i, 0) * 0.26s + var(--line, 0) * 0.14s);
+      }
+
+      .about.in .word {
+        transform: translateY(0);
+      }
     }
 
     /* =========================================================
        SelectedWorks  (scoped under .sw-root)
        ========================================================= */
-    .sw-root .works-grid { display: grid; grid-template-columns: 1fr; column-gap: 40px; row-gap: 128px; }
-    .sw-root .media { height: 512px; }
-    .sw-root .parallax-img { position: relative; top: -15%; height: 130%; will-change: transform; }
-    .sw-root .media img { transition: transform 0.6s ease-out; }
-    .sw-root .card:hover .media img { transform: scale(1.04); }
-    .sw-root .curtain { position: absolute; left: 0; right: 0; top: 0; height: 100%; background: #080808; z-index: 10; transition: height 1.2s cubic-bezier(0.625, 0.05, 0, 1); }
-    .sw-root .reveal.revealed .curtain { height: 0; }
-    @media (prefers-reduced-motion: reduce) { .sw-root .curtain { height: 0; } }
-    .sw-root .meta { position: relative; display: inline-block; overflow: hidden; }
-    .sw-root .meta-a, .sw-root .meta-b { display: block; transition: transform 0.3s ease-out; }
-    .sw-root .meta-b { position: absolute; inset: 0; transform: translateY(-100%); }
-    .sw-root .card:hover .meta-a { transform: translateY(100%); }
-    .sw-root .card:hover .meta-b { transform: translateY(0); }
-    .sw-root .mask { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.12em; margin-bottom: -0.12em; }
-    .sw-root .word { display: inline-block; }
-    @media (prefers-reduced-motion: no-preference) {
-      .sw-root .reveal { opacity: 0; transition: opacity 1.2s ease-out; }
-      .sw-root .reveal.revealed { opacity: 1; }
-      .sw-root .word { transform: translateY(120%); transition: transform 0.8s cubic-bezier(0.625, 0.05, 0, 1); transition-delay: calc(var(--word, 0) * 0.06s); }
-      .sw-root .heading.is-inview .word { transform: translateY(0); }
+    .sw-root .works-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      column-gap: 40px;
+      row-gap: 24px;
     }
+
+    .sw-root .media {
+      height: 512px;
+      background: #0a0f1a;
+    }
+
+    .sw-root .parallax-img {
+      position: relative;
+      top: 0;
+      height: 100%;
+    }
+
+    /* in-image overlay: title (always visible) + description that rolls up line-by-line on
+       hover (ref: Downloads/section). The scrim is a FIXED-size pseudo-element (never resizes)
+       so the growing text box doesn't force a per-frame gradient repaint = no hover stutter. */
+    .sw-root .media::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 62%;
+      z-index: 4;
+      pointer-events: none;
+      background: linear-gradient(to top, rgba(0, 0, 0, .86) 0%, rgba(0, 0, 0, .45) 48%, rgba(0, 0, 0, 0) 100%);
+    }
+
+    .sw-root .sw-overlay {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 5;
+      padding: clamp(16px, 2vw, 24px);
+      color: #fff;
+      pointer-events: none;
+    }
+
+    .sw-root .sw-overlay-title {
+      margin: 0;
+      font-size: clamp(22px, 2.4vw, 32px);
+      font-weight: 700;
+      letter-spacing: -.02em;
+      line-height: 1.08;
+      text-shadow: 0 1px 8px rgba(0, 0, 0, .4);
+    }
+
+    .sw-root .sw-reveal {
+      overflow: hidden;
+      height: 0;
+    }
+
+    .sw-root .sw-desc {
+      margin: 0;
+      padding-top: 12px;
+      font-size: clamp(17px, 1.5vw, 20px);
+      line-height: 1.3;
+      letter-spacing: -.01em;
+      color: rgba(255, 255, 255, .9);
+      max-width: 40ch;
+    }
+
+    /* no-hover (touch) or reduced motion: show the description statically, never hidden */
+    @media (hover: none) {
+      .sw-root .sw-reveal {
+        height: auto;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .sw-root .sw-reveal {
+        height: auto;
+      }
+    }
+
+    /* cards reveal = Osmo queued rise+fade (GSAP) + curtain wipe on the image, together.
+       curtain: white, anchored to the frame top, covers the top 40% then collapses to 0 on
+       .revealed (added by the same reveal tick) so the image wipes while the card rises in. */
+    .sw-root .curtain {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 0;
+      height: 20%;
+      background: #fff;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .sw-root .curtain {
+        transition: height 1.2s cubic-bezier(0.625, 0.05, 0, 1);
+      }
+
+      .sw-root .card.revealed .curtain {
+        height: 0;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .sw-root .curtain {
+        height: 0;
+      }
+    }
+
+    .sw-root .meta {
+      position: relative;
+      display: inline-block;
+      overflow: hidden;
+    }
+
+    .sw-root .meta-a,
+    .sw-root .meta-b {
+      display: block;
+      transition: transform 0.3s ease-out;
+    }
+
+    .sw-root .meta-b {
+      position: absolute;
+      inset: 0;
+      transform: translateY(-100%);
+    }
+
+    .sw-root .card:hover .meta-a {
+      transform: translateY(100%);
+    }
+
+    .sw-root .card:hover .meta-b {
+      transform: translateY(0);
+    }
+
+    .sw-root .mask {
+      display: inline-block;
+      overflow: hidden;
+      vertical-align: top;
+      padding-bottom: 0.12em;
+      margin-bottom: -0.12em;
+    }
+
+    .sw-root .word {
+      display: inline-block;
+    }
+
     @media (min-width: 1024px) {
-      .sw-root .works-grid { grid-template-columns: 1fr 1fr; column-gap: 32px; row-gap: 192px; }
-      .sw-root .media { height: 624px; }
+      .sw-root .works-grid {
+        grid-template-columns: repeat(3, 1fr);
+        column-gap: 24px;
+        row-gap: 24px;
+      }
+
+      .sw-root .media {
+        height: 460px;
+      }
+    }
+
+    /* =========================================================
+       ExpandingQuotes testimonials (ported from ExpandingQuotes.vue — dark tone)
+       ========================================================= */
+    .tm {
+      --tm-bg: #ffffff;
+      --tm-ink: #0a0a0a;
+      --tm-muted: rgba(0, 0, 0, .5);
+      --tm-accent: #111111;
+      --tm-line: rgba(0, 0, 0, .1);
+      --tm-card: #ffffff;
+
+      --tm-card-w: 824px;
+      --tm-card-h: 528px;
+      --tm-tile-w: 285px;
+      --tm-tile-h: 364px;
+      --tm-pad: 6px;
+      --tm-media-w: 330px;
+      --tm-media-h: 516px;
+      --tm-panel-w: 488px;
+      --tm-gap: 16px;
+      --tm-r-card: 20px;
+      --tm-r-tile: 16px;
+
+      --tm-dur: 640ms;
+      --tm-ease: cubic-bezier(.32, .72, 0, 1);
+
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 24px 0 72px;
+      background: var(--tm-bg);
+      color: var(--tm-ink);
+      font-family: 'Inter', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .tm-stage {
+      position: relative;
+      width: 100%;
+      height: calc(var(--tm-card-h) + 80px);
+      overflow: hidden;
+      touch-action: pan-y;
+      cursor: grab;
+      outline: none;
+    }
+
+    .tm-stage:focus-visible {
+      outline: 2px solid var(--tm-ink);
+      outline-offset: -4px;
+    }
+
+    .tm-stage.is-dragging {
+      cursor: grabbing;
+    }
+
+    .tm-track {
+      position: absolute;
+      top: 40px;
+      left: 0;
+      height: var(--tm-card-h);
+      transform: translate3d(0, 0, 0);
+      transition: transform var(--tm-dur) var(--tm-ease);
+      will-change: transform;
+      opacity: 0;
+    }
+
+    .tm-stage.is-ready .tm-track {
+      opacity: 1;
+      transition: transform var(--tm-dur) var(--tm-ease), opacity 160ms linear;
+    }
+
+    .tm-stage.is-dragging .tm-track,
+    .tm-stage.no-anim .tm-track,
+    .tm-stage.no-anim .tm-card,
+    .tm-stage.no-anim .tm-sheet,
+    .tm-stage.no-anim .tm-media,
+    .tm-stage.no-anim .tm-shadow,
+    .tm-stage.no-anim .tm-media-img,
+    .tm-stage.no-anim .tm-logo,
+    .tm-stage.no-anim .tm-panel {
+      transition: none;
+    }
+
+    .tm-card {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: var(--tm-card-w);
+      height: var(--tm-card-h);
+      transform: translate3d(0, 0, 0);
+      transition: transform var(--tm-dur) var(--tm-ease);
+      pointer-events: none;
+      will-change: transform;
+      z-index: 1;
+    }
+
+    .tm-card.is-prev {
+      z-index: 2;
+    }
+
+    .tm-card.is-active {
+      z-index: 3;
+    }
+
+    .tm-shadow {
+      position: absolute;
+      inset: 0;
+      border-radius: var(--tm-r-card);
+      background: var(--tm-card);
+      box-shadow: 0 20px 50px -12px rgba(0, 0, 0, .18), 0 4px 12px rgba(0, 0, 0, .08);
+      transform-origin: 0 0;
+      transition: transform var(--tm-dur) var(--tm-ease);
+      will-change: transform;
+    }
+
+    .tm-sheet {
+      position: absolute;
+      inset: 0;
+      background: var(--tm-card);
+      border: .5px solid var(--tm-line);
+      border-radius: var(--tm-r-card);
+      overflow: hidden;
+      pointer-events: auto;
+      cursor: pointer;
+      transition: clip-path var(--tm-dur) var(--tm-ease);
+      will-change: clip-path;
+    }
+
+    .tm-card.is-active .tm-sheet {
+      cursor: default;
+    }
+
+    .tm-panel {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: var(--tm-panel-w);
+      height: var(--tm-card-h);
+      padding: 36px 44px 28px 32px;
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      transition: opacity 180ms linear;
+    }
+
+    .tm-card.is-active .tm-panel {
+      opacity: 1;
+      transition: opacity 260ms linear 260ms;
+    }
+
+    .tm-quote {
+      margin: 0;
+      font-size: 20px;
+      line-height: 1.45;
+      letter-spacing: -.012em;
+      font-weight: 400;
+    }
+
+    .tm-attr {
+      margin-top: 24px;
+    }
+
+    .tm-name,
+    .tm-role {
+      font-size: 13.5px;
+      line-height: 1.55;
+    }
+
+    .tm-role {
+      color: var(--tm-muted);
+    }
+
+    /* hover-reveal arrow (pure CSS): label shrinks, circle scales in from the right, arrow slides in (delayed).
+       box-sizing: border-box is required — this page has no global reset, so without it the label's
+       padding would add OUTSIDE its width:100% and overflow the button (breaking the reveal + sizing). */
+    .tm-cta {
+      box-sizing: border-box;
+      color: #fff;
+      position: relative;
+      display: flex;
+      align-items: center;
+      height: 40px;
+      margin-top: auto;
+      align-self: flex-end;
+      border: 0;
+      padding: 0;
+      background: none;
+      font: inherit;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .tm-cta-label,
+    .tm-cta-icon {
+      box-sizing: border-box;
+      background: var(--tm-accent);
+      border-radius: 999px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+      transition: all .5s cubic-bezier(.165, .84, .44, 1);
+    }
+
+    .tm-cta-label {
+      width: 100%;
+      padding-inline: 40px;
+      position: relative;
+      z-index: 1;
+      font-size: 14px;
+      font-weight: 500;
+      letter-spacing: -.005em;
+    }
+
+    .tm-cta-icon {
+      position: absolute;
+      right: 0;
+      width: 40px;
+      scale: 0;
+      transform-origin: left center;
+    }
+
+    .tm-cta-arrow {
+      display: grid;
+      place-items: center;
+      width: 100%;
+      height: 100%;
+      transform: translateX(-100%);
+      transition: all .3s cubic-bezier(.165, .84, .44, 1) .1s;
+    }
+
+    .tm-cta-arrow svg {
+      display: block;
+    }
+
+    .tm-cta:hover .tm-cta-label {
+      width: calc(100% - 44px);
+    }
+
+    .tm-cta:hover .tm-cta-icon {
+      scale: 1;
+    }
+
+    .tm-cta:hover .tm-cta-arrow {
+      transform: translateX(0);
+    }
+
+    .tm-media {
+      position: absolute;
+      top: var(--tm-pad);
+      right: var(--tm-pad);
+      width: var(--tm-media-w);
+      height: var(--tm-media-h);
+      pointer-events: auto;
+      cursor: pointer;
+      transition: clip-path var(--tm-dur) var(--tm-ease);
+      will-change: clip-path;
+    }
+
+    .tm-card.is-active .tm-media {
+      cursor: default;
+    }
+
+    .tm-media-img {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: calc(var(--tm-media-h) * .8);
+      height: var(--tm-media-h);
+      margin-left: calc(var(--tm-media-h) * -.4);
+      margin-top: calc(var(--tm-media-h) / -2);
+      overflow: hidden;
+      transform: scale(1);
+      transition: transform var(--tm-dur) var(--tm-ease);
+      will-change: transform;
+    }
+
+    .tm-media-img img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      -webkit-user-drag: none;
+      user-select: none;
+    }
+
+    .tm-media-img::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, .55) 100%);
+    }
+
+    .tm-logo {
+      position: absolute;
+      left: 20px;
+      bottom: 18px;
+      z-index: 1;
+      transition: transform var(--tm-dur) var(--tm-ease);
+      will-change: transform;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: .01em;
+      line-height: 1.2;
+      text-shadow: 0 1px 8px rgba(0, 0, 0, .45);
+    }
+
+    .tm-logo small {
+      display: block;
+      font-size: 8.5px;
+      font-weight: 400;
+      letter-spacing: .05em;
+      opacity: .92;
+    }
+
+    .tm-dots {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .tm-dot {
+      width: 7px;
+      height: 7px;
+      padding: 0;
+      border: 0;
+      border-radius: 100px;
+      background: rgba(0, 0, 0, .2);
+      cursor: pointer;
+      transition: width 320ms var(--tm-ease), background 320ms ease;
+    }
+
+    .tm-dot.is-active {
+      width: 22px;
+      background: rgba(0, 0, 0, .65);
+    }
+
+    @media (max-width: 1100px) {
+      .tm {
+        --tm-card-w: 660px;
+        --tm-card-h: 424px;
+        --tm-tile-w: 228px;
+        --tm-tile-h: 292px;
+        --tm-media-w: 264px;
+        --tm-media-h: 412px;
+        --tm-panel-w: 390px;
+      }
+
+      .tm-panel {
+        padding: 26px 34px 22px 26px;
+      }
+
+      .tm-quote {
+        font-size: 16.5px;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .tm {
+        --tm-card-w: 460px;
+        --tm-card-h: 300px;
+        --tm-tile-w: 160px;
+        --tm-tile-h: 204px;
+        --tm-media-w: 186px;
+        --tm-media-h: 288px;
+        --tm-panel-w: 268px;
+      }
+
+      .tm-panel {
+        padding: 20px 24px 16px 20px;
+      }
+
+      .tm-quote {
+        font-size: 13px;
+      }
+
+      .tm-attr {
+        margin-top: 12px;
+      }
+
+      .tm-name,
+      .tm-role {
+        font-size: 11px;
+      }
+
+      .tm-cta,
+      .tm-cta-label,
+      .tm-cta-icon {
+        height: 36px;
+      }
+
+      .tm-cta-icon {
+        width: 36px;
+      }
+
+      .tm-cta-label {
+        font-size: 12px;
+        padding-inline: 28px;
+      }
+
+      .tm-cta:hover .tm-cta-label {
+        width: calc(100% - 40px);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+
+      .tm-track,
+      .tm-card,
+      .tm-sheet,
+      .tm-media,
+      .tm-media-img,
+      .tm-shadow,
+      .tm-panel {
+        transition-duration: 1ms !important;
+      }
+    }
+
+    /* ---------------------------------------------------------
+       Mobile (≤720px): replace the drag-morph carousel with a
+       native horizontal scroll-snap of full, stacked cards.
+       The JS carousel bails on mobile (writes no inline layout),
+       so these rules neutralise the desktop absolute/transform
+       positioning and lay each card out as image-over-text.
+       --------------------------------------------------------- */
+    @media (max-width: 720px) {
+      .tm {
+        padding: 20px 0 48px;
+      }
+
+      /* stage = the horizontal snap scroller */
+      .tm-stage {
+        height: auto !important;
+        overflow-x: auto;
+        overflow-y: hidden;
+        scroll-snap-type: x mandatory;
+        scroll-padding-left: 16px;
+        -webkit-overflow-scrolling: touch;
+        touch-action: pan-x;
+        cursor: default;
+        scrollbar-width: none;
+      }
+
+      .tm-stage::-webkit-scrollbar {
+        display: none;
+      }
+
+      /* track = static flex row (kill the absolute/translate layout) */
+      .tm-track {
+        position: static !important;
+        top: auto !important;
+        left: auto !important;
+        height: auto !important;
+        display: flex;
+        gap: 14px;
+        padding: 14px 16px;
+        transform: none !important;
+        transition: none !important;
+        opacity: 1 !important;
+        will-change: auto;
+      }
+
+      /* each card = one per view (peek of next), vertical content */
+      .tm-card {
+        position: relative !important;
+        top: auto !important;
+        left: auto !important;
+        width: 84vw !important;
+        max-width: 380px;
+        height: auto !important;
+        flex: 0 0 auto;
+        transform: none !important;
+        transition: none !important;
+        pointer-events: auto;
+        scroll-snap-align: start;
+        display: flex;
+        flex-direction: column;
+        background: var(--tm-card);
+        border: .5px solid var(--tm-line);
+        border-radius: var(--tm-r-card);
+        overflow: hidden;
+        box-shadow: 0 12px 28px -12px rgba(0, 0, 0, .22), 0 2px 8px rgba(0, 0, 0, .08);
+        will-change: auto;
+      }
+
+      .tm-shadow {
+        display: none !important;
+      }
+
+      /* image on top */
+      .tm-media {
+        position: relative !important;
+        order: 0;
+        top: auto !important;
+        right: auto !important;
+        width: 100% !important;
+        height: 190px !important;
+        clip-path: none !important;
+        transition: none !important;
+        pointer-events: none;
+        will-change: auto;
+      }
+
+      .tm-media-img {
+        position: absolute !important;
+        inset: 0 !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        margin: 0 !important;
+        transform: none !important;
+        transition: none !important;
+        will-change: auto;
+      }
+
+      .tm-logo {
+        left: 16px;
+        bottom: 14px;
+        transform: none !important;
+      }
+
+      /* text below, always visible */
+      .tm-sheet {
+        position: relative !important;
+        order: 1;
+        inset: auto !important;
+        width: auto !important;
+        height: auto !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        clip-path: none !important;
+        transition: none !important;
+        cursor: default;
+        will-change: auto;
+      }
+
+      .tm-panel {
+        position: relative !important;
+        width: auto !important;
+        height: auto !important;
+        opacity: 1 !important;
+        transition: none !important;
+        padding: 18px 18px 18px;
+      }
+
+      .tm-quote {
+        font-size: 15px;
+        line-height: 1.5;
+      }
+
+      .tm-attr {
+        margin-top: 14px;
+      }
+
+      .tm-name,
+      .tm-role {
+        font-size: 12px;
+      }
+
+      /* CTA = plain pill (no hover arrow on touch) */
+      .tm-cta {
+        align-self: flex-start;
+        height: 42px;
+        margin-top: 16px;
+      }
+
+      .tm-cta-label {
+        position: relative;
+        width: auto;
+        padding-inline: 26px;
+        font-size: 13px;
+      }
+
+      .tm-cta-icon {
+        display: none;
+      }
+
+      .tm-dots {
+        margin-top: 14px;
+      }
+    }
+
+    /* =========================================================
+       SqueezeReveal (ported from SqueezeReveal.vue — dark tone)
+       ========================================================= */
+    .sq {
+      --sq-u: 10px;
+      --sq-top: 0px;
+      --sq-vh: calc(100vh - var(--sq-top));
+      --sq-ink: #0a0a0a;
+      --sq-muted: #6b6b6b;
+      --sq-weight: 500;
+      --sq-text-title: calc(6 * var(--sq-u));
+      --sq-text-body: calc(2 * var(--sq-u));
+      --sq-text-label: calc(1.4 * var(--sq-u));
+      --sq-leading-title: 1.1;
+      --sq-leading-body: 1.3;
+      --sq-leading-label: 1.2;
+      --sq-screens: 4.5;
+      --sq-pad: calc(2 * var(--sq-u));
+      --sq-gutter: calc(2 * var(--sq-u));
+      background: #ffffff;
+      color: var(--sq-ink);
+      font-family: 'Inter', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+      font-weight: var(--sq-weight);
+      font-size: calc(1.6 * var(--sq-u));
+      line-height: 1.1;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    @media (min-width: 1280px) {
+      .sq {
+        --sq-u: 0.6944vw;
+      }
+    }
+
+    .sq img {
+      display: block;
+      max-width: 100%;
+    }
+
+    /* hero */
+    .sq-hero {
+      height: var(--sq-vh);
+      min-height: 560px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .sq-hero-label {
+      font-size: var(--sq-text-label);
+      line-height: var(--sq-leading-label);
+      text-transform: uppercase;
+      letter-spacing: .08em;
+    }
+
+    .sq-hero-line {
+      position: absolute;
+      left: 50%;
+      bottom: 8vh;
+      width: 1px;
+      height: calc(6.4 * var(--sq-u));
+      background: var(--sq-ink);
+      transform-origin: top center;
+    }
+
+    /* section */
+    .sq-section {
+      position: relative;
+      display: block;
+      width: 100%;
+      height: calc(var(--sq-vh) * var(--sq-screens));
+    }
+
+    .sq-values {
+      position: sticky;
+      top: var(--sq-top);
+      width: 100%;
+      height: var(--sq-vh);
+    }
+
+    .sq-values-image {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      clip-path: inset(0px 0px 0px 0px);
+    }
+
+    .sq-values-image-inner {
+      position: absolute;
+      inset: 0;
+      will-change: transform;
+    }
+
+    .sq-values-image-inner img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 58%;
+    }
+
+    .sq-values-dark {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        linear-gradient(to left, rgba(0, 0, 0, .72) 0%, rgba(0, 0, 0, .4) 42%, rgba(0, 0, 0, .18) 100%),
+        linear-gradient(to top, rgba(0, 0, 0, .35) 0%, rgba(0, 0, 0, 0) 45%);
+    }
+
+    .sq-values-copy {
+      position: relative;
+      z-index: 1;
+      height: 100%;
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 0 var(--sq-gutter);
+      padding: var(--sq-pad);
+      color: #fff;
+      pointer-events: none;
+    }
+
+    .sq-values-subtitle-col {
+      grid-column: 1 / span 3;
+    }
+
+    .sq-values-subtitle-col .sq-subtitle {
+      position: sticky;
+      top: calc(6 * var(--sq-u));
+    }
+
+    .sq-values-content-col {
+      grid-column: 10 / span 3;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+    }
+
+    .sq-values-content {
+      position: sticky;
+      bottom: var(--sq-pad);
+      font-size: var(--sq-text-body);
+      line-height: var(--sq-leading-body);
+    }
+
+    .sq-values-content p {
+      margin: 0;
+    }
+
+    .sq-values-content p+p {
+      margin-top: 1.4em;
+    }
+
+    /* vision */
+    .sq-vision {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 0 var(--sq-gutter);
+      padding: calc(6 * var(--sq-u)) var(--sq-pad) var(--sq-pad);
+      pointer-events: none;
+    }
+
+    .sq-vision-text {
+      grid-column: 1 / span 5;
+      align-self: end;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .sq-vision-subtitle {
+      margin-bottom: calc(5.2 * var(--sq-u));
+      visibility: hidden;
+    }
+
+    .sq-vision-wrapper {
+      position: relative;
+      width: 100%;
+    }
+
+    .sq-card {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: 100%;
+    }
+
+    .sq-card-title-mask {
+      overflow: hidden;
+      margin-bottom: calc(2.4 * var(--sq-u));
+    }
+
+    .sq-card-title {
+      margin: 0;
+      font-size: var(--sq-text-title);
+      line-height: var(--sq-leading-title);
+      letter-spacing: -.012em;
+      font-weight: var(--sq-weight);
+      will-change: transform;
+    }
+
+    .sq-card-content {
+      font-size: var(--sq-text-body);
+      line-height: var(--sq-leading-body);
+    }
+
+    .sq-card-content p {
+      margin: 0;
+    }
+
+    /* right image panel */
+    .sq-image-wrapper {
+      position: relative;
+      grid-column: 8 / span 5;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .sq-image-group {
+      position: absolute;
+      inset: 0;
+      will-change: transform;
+    }
+
+    .sq-image-overlay {
+      position: absolute;
+      inset: 0;
+      background: #000;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .sq-image {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      will-change: transform;
+    }
+
+    .sq-image-mask {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      will-change: transform;
+    }
+
+    .sq-image-scale {
+      position: absolute;
+      inset: 0;
+      will-change: transform;
+    }
+
+    .sq-image-scale img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    /* subtitle */
+    .sq-subtitle {
+      display: flex;
+      gap: calc(1 * var(--sq-u));
+      font-size: var(--sq-text-label);
+      line-height: var(--sq-leading-label);
+      text-transform: uppercase;
+    }
+
+    .sq-num {
+      color: var(--sq-muted);
+    }
+
+    .sq .sq-line-mask {
+      padding-bottom: .12em;
+      margin-bottom: -.12em;
+    }
+
+    .sq .sq-line {
+      will-change: transform;
+    }
+
+    /* outro */
+    .sq-outro {
+      height: var(--sq-vh);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: var(--sq-text-label);
+      line-height: var(--sq-leading-label);
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: var(--sq-muted);
+    }
+
+    /* static layout (narrow / reduced-motion) */
+    .sq.is-static .sq-section {
+      height: auto;
+    }
+
+    .sq.is-static .sq-values {
+      position: relative;
+      height: auto;
+    }
+
+    .sq.is-static .sq-values-image {
+      position: relative;
+      height: var(--sq-vh);
+      clip-path: none;
+    }
+
+    .sq.is-static .sq-values-copy {
+      position: absolute;
+      inset: 0;
+    }
+
+    .sq.is-static .sq-values-subtitle-col .sq-subtitle,
+    .sq.is-static .sq-values-content {
+      position: static;
+    }
+
+    .sq.is-static .sq-vision {
+      position: relative;
+      inset: auto;
+      display: block;
+      padding: calc(6.8 * var(--sq-u)) var(--sq-pad);
+    }
+
+    .sq.is-static .sq-vision-wrapper {
+      height: auto !important;
+    }
+
+    .sq.is-static .sq-card {
+      position: relative;
+      margin-bottom: calc(6.8 * var(--sq-u));
+    }
+
+    .sq.is-static .sq-card-title,
+    .sq.is-static .sq-card-content {
+      max-width: 60ch;
+    }
+
+    .sq.is-static .sq-vision-subtitle {
+      visibility: visible;
+    }
+
+    .sq.is-static .sq-image-wrapper {
+      display: none;
+    }
+
+    .sq.is-static .sq-card .sq-image-group {
+      position: relative;
+      display: block;
+      height: 0;
+      padding-top: 65%;
+      margin-top: calc(3.2 * var(--sq-u));
+    }
+
+    /* Mobile "Our values": the desktop 12-col overlay (label top-left, body bottom-right) turns the
+       body into a ~73px ribbon on phones. Keep the editorial text-over-image look but reflow it to a
+       readable full-width overlay — label pinned top, paragraph pinned bottom over a stronger scrim. */
+    @media (max-width: 768px) {
+      .sq.is-static .sq-values-copy {
+        /* .sq-vision is nested inside .sq-values, so the inherited inset:0 stretches this overlay across
+           the whole values+vision block. Cap it to the image height so label+body stay over the photo. */
+        bottom: auto;
+        height: var(--sq-vh);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: calc(2 * var(--sq-u));
+        padding: calc(3.4 * var(--sq-u)) var(--sq-pad) calc(3.8 * var(--sq-u));
+      }
+
+      .sq.is-static .sq-values-subtitle-col,
+      .sq.is-static .sq-values-content-col {
+        grid-column: auto;
+        width: 100%;
+      }
+
+      .sq.is-static .sq-values-content {
+        max-width: 46ch;
+        font-size: clamp(16px, 4.3vw, 19px);
+        line-height: 1.5;
+      }
+
+      /* lift the bottom scrim so the white paragraph stays legible over the photo */
+      .sq.is-static .sq-values-dark {
+        background:
+          linear-gradient(to top, rgba(0, 0, 0, .84) 0%, rgba(0, 0, 0, .52) 28%, rgba(0, 0, 0, 0) 60%),
+          linear-gradient(to bottom, rgba(0, 0, 0, .5) 0%, rgba(0, 0, 0, 0) 30%);
+      }
+    }
+
+    /* =========================================================
+       Footer  (scoped under .ft)
+       ========================================================= */
+    .ft {
+      background: #ffffff;
+      padding: 0;
+    }
+
+    .ft-card {
+      width: 100%;
+      margin: 0;
+      background: #ffffff;
+      border: 0;
+      border-top: 1px solid rgba(0, 0, 0, .1);
+      border-radius: 0;
+      padding: clamp(56px, 7vw, 100px) clamp(24px, 5vw, 64px) clamp(28px, 3vw, 44px);
+    }
+
+    .ft-top {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 48px;
+      align-items: flex-start;
+      justify-content: space-between;
+    }
+
+    .ft-brand {
+      display: inline-flex;
+      align-items: center;
+      flex: 0 0 auto;
+      text-decoration: none;
+      transition: opacity .25s ease;
+    }
+
+    .ft-brand:hover {
+      opacity: .8;
+    }
+
+    .ft-logo {
+      display: block;
+      height: clamp(40px, 4.6vw, 58px);
+      width: auto;
+    }
+
+    .ft-cols {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 40px;
+      flex: 1 1 560px;
+    }
+
+    .ft-col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .ft-label {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: rgba(0, 0, 0, .4);
+      margin-bottom: 4px;
+    }
+
+    .ft-col a {
+      font-size: 15px;
+      color: rgba(0, 0, 0, .66);
+      text-decoration: none;
+      letter-spacing: -.01em;
+      transition: color .25s ease;
+    }
+
+    .ft-col a:hover {
+      color: #0a0a0a;
+    }
+
+    .ft-divider {
+      height: 1px;
+      background: rgba(0, 0, 0, .1);
+      margin: clamp(40px, 6vw, 72px) 0 24px;
+    }
+
+    .ft-bottom {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .ft-copy {
+      font-size: 13px;
+      color: rgba(0, 0, 0, .45);
+    }
+
+    .ft-legal {
+      display: flex;
+      gap: 28px;
+    }
+
+    .ft-legal a {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: rgba(0, 0, 0, .55);
+      text-decoration: none;
+      transition: color .25s ease;
+    }
+
+    .ft-legal a:hover {
+      color: #0a0a0a;
+    }
+
+    @media (max-width: 860px) {
+      .ft-top {
+        flex-direction: column;
+        gap: 40px;
+      }
+
+      .ft-cols {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 32px;
+        flex-basis: auto;
+        width: 100%;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .ft-cols {
+        grid-template-columns: 1fr;
+      }
+
+      .ft-bottom {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 20px;
+      }
     }
   </style>
 </head>
 
-<body class="bg-[#080808] text-white">
-  <main>
+<body class="bg-white text-[#0a0a0a]">
 
-    <!-- ============ 1) EditorialIntro ============ -->
-    <section class="ei-root relative w-full bg-[#080808] text-white overflow-hidden isolate">
-      <div class="grid grid-cols-4 lg:grid-cols-12 lg:items-end gap-4 lg:gap-8 px-6 md:px-10 pt-28 md:pt-36 pb-10 md:pb-16">
-        <h1 class="col-span-4 lg:col-span-8 max-w-xl text-2xl lg:text-7xl font-normal tracking-tight lg:leading-[1.05]">
-          <span class="block overflow-hidden pb-[0.05em]"><span class="block hl-line">Infrastructure</span></span>
-          <span class="block overflow-hidden pb-[0.05em]"><span class="block hl-line">that never</span></span>
-          <span class="block overflow-hidden pb-[0.05em]"><span class="block hl-line">sleeps.</span></span>
-        </h1>
-        <div class="ei-aside col-span-4 flex flex-col gap-4">
-          <p class="text-xl tracking-tight leading-snug text-white/70">CORE is a data center and cloud infrastructure provider in Bangkok. We keep your systems online with redundant power, cooling and round-the-clock security, so your team can keep building.</p>
-          <a href="#rooms"
-            class="cta group inline-flex items-center justify-center w-fit h-8 px-4 py-2 rounded-md border border-white/80 text-sm lg:text-base uppercase tracking-tight transition-colors duration-300 hover:bg-white hover:text-[#080808]">
-            <span class="flex items-center gap-2 transition-transform duration-300 group-hover:translate-x-1">
-              Tour the facility
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
-            </span>
+  <!-- ============ ScrollMorphBar header ============ -->
+  <div class="smb">
+    <div class="smb-scrim" aria-hidden="true"></div>
+    <header class="smb-header">
+      <div class="smb-shell">
+        <a class="smb-brand" href="#top" aria-label="SIM — home"><img src="images/logo_sim.webp" alt="SIM" width="105"
+            height="32" /></a>
+
+        <nav class="smb-nav">
+          <!-- Facility: list + image preview -->
+          <div class="smb-nav-item"><a class="smb-nav-link" href="#top">Overview</a></div>
+          <div class="smb-nav-item" data-menu="facility">
+            <button class="smb-nav-link" type="button" data-toggle aria-haspopup="true" aria-expanded="false"
+              aria-controls="smb-facility">
+              Facility
+              <svg class="smb-caret" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                <path d="M2.5 4.5 6 8l3.5-3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"
+                  stroke-linejoin="round" />
+              </svg>
+            </button>
+            <div id="smb-facility" class="smb-panel smb-panel--mega" role="region" aria-label="Facility">
+              <div class="smb-panel-inner">
+                <!-- col 1: categories -->
+                <div class="smb-panel-list">
+                  <a class="smb-panel-item is-active" href="#rooms" data-key="blue">
+                    <span class="smb-panel-item-title">Blue Aisle<svg class="smb-item-caret" viewBox="0 0 12 12"
+                        fill="none" aria-hidden="true">
+                        <path d="M4.5 2.5 8 6l-3.5 3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"
+                          stroke-linejoin="round" />
+                      </svg></span>
+                    <span class="smb-panel-item-desc">Main hall with redundant power and N+1 cooling.</span>
+                  </a>
+                  <a class="smb-panel-item" href="#rooms" data-key="rack">
+                    <span class="smb-panel-item-title">Orange Latch<svg class="smb-item-caret" viewBox="0 0 12 12"
+                        fill="none" aria-hidden="true">
+                        <path d="M4.5 2.5 8 6l-3.5 3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"
+                          stroke-linejoin="round" />
+                      </svg></span>
+                    <span class="smb-panel-item-desc">High-density server racks, hot-aisle contained.</span>
+                  </a>
+                  <a class="smb-panel-item" href="#rooms" data-key="corridor">
+                    <span class="smb-panel-item-title">Neon Corridor<svg class="smb-item-caret" viewBox="0 0 12 12"
+                        fill="none" aria-hidden="true">
+                        <path d="M4.5 2.5 8 6l-3.5 3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"
+                          stroke-linejoin="round" />
+                      </svg></span>
+                    <span class="smb-panel-item-desc">Secured walkways with 24/7 monitored access.</span>
+                  </a>
+                  <a class="smb-panel-item" href="#rooms" data-key="cyan">
+                    <span class="smb-panel-item-title">Cyan Bay<svg class="smb-item-caret" viewBox="0 0 12 12"
+                        fill="none" aria-hidden="true">
+                        <path d="M4.5 2.5 8 6l-3.5 3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"
+                          stroke-linejoin="round" />
+                      </svg></span>
+                    <span class="smb-panel-item-desc">Storage hall built for throughput and resilience.</span>
+                  </a>
+                </div>
+                <!-- col 2: subcategories (swaps with the hovered category) -->
+                <div class="smb-panel-sub">
+                  <div class="smb-sub-group is-active" data-key="blue">
+                    <span class="smb-sub-label">Blue Aisle</span>
+                    <a class="smb-sub-link" href="#rooms">Rack row A1</a>
+                    <a class="smb-sub-link" href="#rooms">Rack row A2</a>
+                    <a class="smb-sub-link" href="#rooms">N+1 cooling loop</a>
+                    <a class="smb-sub-link" href="#rooms">Dual power feed</a>
+                  </div>
+                  <div class="smb-sub-group" data-key="rack">
+                    <span class="smb-sub-label">Orange Latch</span>
+                    <a class="smb-sub-link" href="#rooms">Compute nodes</a>
+                    <a class="smb-sub-link" href="#rooms">Hot-aisle containment</a>
+                    <a class="smb-sub-link" href="#rooms">Structured cabling</a>
+                    <a class="smb-sub-link" href="#rooms">In-rack PDU</a>
+                  </div>
+                  <div class="smb-sub-group" data-key="corridor">
+                    <span class="smb-sub-label">Neon Corridor</span>
+                    <a class="smb-sub-link" href="#rooms">Access control</a>
+                    <a class="smb-sub-link" href="#rooms">CCTV coverage</a>
+                    <a class="smb-sub-link" href="#rooms">Mantrap entry</a>
+                    <a class="smb-sub-link" href="#rooms">Badge readers</a>
+                  </div>
+                  <div class="smb-sub-group" data-key="cyan">
+                    <span class="smb-sub-label">Cyan Bay</span>
+                    <a class="smb-sub-link" href="#rooms">Object storage</a>
+                    <a class="smb-sub-link" href="#rooms">Backup vault</a>
+                    <a class="smb-sub-link" href="#rooms">Cold archive</a>
+                    <a class="smb-sub-link" href="#rooms">Replication</a>
+                  </div>
+                </div>
+                <!-- col 3: media -->
+                <div class="smb-panel-media">
+                  <div class="smb-panel-media-img is-active" data-key="blue"
+                    style="background-image:url(images/blue.webp)" role="img" aria-label="Blue Aisle"></div>
+                  <div class="smb-panel-media-img" data-key="rack" style="background-image:url(images/rack.webp)"
+                    role="img" aria-label="Orange Latch"></div>
+                  <div class="smb-panel-media-img" data-key="corridor"
+                    style="background-image:url(images/corridor.webp)" role="img" aria-label="Neon Corridor"></div>
+                  <div class="smb-panel-media-img" data-key="cyan" style="background-image:url(images/cyan.webp)"
+                    role="img" aria-label="Cyan Bay"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Services: cards -->
+          <div class="smb-nav-item" data-menu="services">
+            <button class="smb-nav-link" type="button" data-toggle aria-haspopup="true" aria-expanded="false"
+              aria-controls="smb-services">
+              Services
+              <svg class="smb-caret" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                <path d="M2.5 4.5 6 8l3.5-3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"
+                  stroke-linejoin="round" />
+              </svg>
+            </button>
+            <div id="smb-services" class="smb-panel smb-panel--cards" role="region" aria-label="Services">
+              <div class="smb-panel-inner">
+                <a class="smb-card" href="#rooms" style="--smb-card-img:url(images/hero.webp)">
+                  <span class="smb-card-body">
+                    <span class="smb-card-title">Colocation</span>
+                    <span class="smb-card-desc">Rack, half-rack and cage space in a Tier-ready facility.</span>
+                  </span>
+                </a>
+                <a class="smb-card" href="#rooms" style="--smb-card-img:url(images/about.webp)">
+                  <span class="smb-card-body">
+                    <span class="smb-card-title">Managed Cloud</span>
+                    <span class="smb-card-desc">Private and hybrid cloud with hands-on support.</span>
+                  </span>
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <!-- plain links -->
+          <div class="smb-nav-item"><a class="smb-nav-link" href="#approach">Approach</a></div>
+
+        </nav>
+
+        <a class="smb-cta" href="#rooms">Contact</a>
+
+        <button class="smb-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="smb-sheet">
+          <span class="smb-toggle-bars" aria-hidden="true"><i></i><i></i></span>
+        </button>
+      </div>
+    </header>
+
+    <!-- mobile full-screen sheet -->
+    <div id="smb-sheet" class="smb-sheet" hidden>
+      <div class="smb-sheet-scroll">
+        <nav class="smb-sheet-nav">
+          <div class="smb-group" data-group="0" style="--smb-drawer-h:0px">
+            <button class="smb-sheet-row" type="button" aria-expanded="false">
+              <span>Facility</span>
+              <svg class="smb-sheet-caret" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                <path d="M2.5 4.5 6 8l3.5-3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"
+                  stroke-linejoin="round" />
+              </svg>
+            </button>
+            <div class="smb-drawer">
+              <div class="smb-drawer-inner">
+                <a class="smb-sheet-item" href="#rooms"><span class="smb-thumb"
+                    style="background-image:url(images/blue.webp)"></span><span class="smb-sheet-item-text"><b>Blue
+                      Aisle</b><em>Main hall with redundant power and N+1 cooling.</em></span></a>
+                <a class="smb-sheet-item" href="#rooms"><span class="smb-thumb"
+                    style="background-image:url(images/rack.webp)"></span><span class="smb-sheet-item-text"><b>Orange
+                      Latch</b><em>High-density server racks, hot-aisle contained.</em></span></a>
+                <a class="smb-sheet-item" href="#rooms"><span class="smb-thumb"
+                    style="background-image:url(images/corridor.webp)"></span><span class="smb-sheet-item-text"><b>Neon
+                      Corridor</b><em>Secured walkways with 24/7 monitored access.</em></span></a>
+                <a class="smb-sheet-item" href="#rooms"><span class="smb-thumb"
+                    style="background-image:url(images/cyan.webp)"></span><span class="smb-sheet-item-text"><b>Cyan
+                      Bay</b><em>Storage hall built for throughput and resilience.</em></span></a>
+              </div>
+            </div>
+          </div>
+
+          <div class="smb-group" data-group="1" style="--smb-drawer-h:0px">
+            <button class="smb-sheet-row" type="button" aria-expanded="false">
+              <span>Services</span>
+              <svg class="smb-sheet-caret" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                <path d="M2.5 4.5 6 8l3.5-3.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"
+                  stroke-linejoin="round" />
+              </svg>
+            </button>
+            <div class="smb-drawer">
+              <div class="smb-drawer-inner">
+                <div class="smb-sheet-cards">
+                  <a class="smb-card" href="#rooms" style="--smb-card-img:url(images/hero.webp)"><span
+                      class="smb-card-body"><span class="smb-card-title">Colocation</span><span
+                        class="smb-card-desc">Tier-ready rack & cage space.</span></span></a>
+                  <a class="smb-card" href="#rooms" style="--smb-card-img:url(images/about.webp)"><span
+                      class="smb-card-body"><span class="smb-card-title">Managed Cloud</span><span
+                        class="smb-card-desc">Private & hybrid cloud.</span></span></a>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <a class="smb-sheet-row" href="#approach"><span>Approach</span></a>
+          <a class="smb-sheet-row" href="#top"><span>Overview</span></a>
+        </nav>
+
+        <a class="smb-sheet-cta" href="#rooms">Contact</a>
+      </div>
+    </div>
+  </div>
+
+  <main id="top">
+
+    <!-- ============ 1) Hero (Huly-style spotlight) ============ -->
+    <section class="hero2">
+      <!-- spotlight: video dimmed everywhere, bright inside a circle that follows the cursor / auto-sweeps -->
+      <div class="hero2-illus">
+        <div class="hero2-bg">
+          <video class="hero2-vid" src="output/datacenter_hero_preview_smooth.mp4" poster="images/hero.webp" autoplay
+            loop muted playsinline preload="auto"></video>
+        </div>
+        <div class="hero2-scrim"></div>
+      </div>
+
+      <div class="hero2-inner">
+        <h1 class="hero2-title">Infrastructure<br>that never sleeps</h1>
+        <p class="hero2-sub">CORE is a data center and cloud infrastructure provider in Bangkok. We keep your systems
+          online with redundant power, cooling and round-the-clock security, so your team can keep building.</p>
+
+        <!-- Huly-style CTA: orange glow ball follows the cursor -->
+        <div class="cta-wrap">
+          <div class="btn-glow border-button-light-blur" style="opacity:1;">
+            <div class="border-button-light"></div>
+          </div>
+          <div class="btn-glow border-button-light-blur flip-grad" style="opacity:0;">
+            <div class="border-button-light"></div>
+          </div>
+          <a href="#rooms" class="cta-btn">
+            <div class="cta-ball">
+              <div class="cta-ball-core"></div>
+              <div class="cta-ball-halo"></div>
+            </div>
+            <span class="cta-label">Tour the facility</span>
           </a>
         </div>
       </div>
-      <div class="ei-media relative w-full h-[56vh] md:h-[82vh] overflow-hidden">
-        <img class="ei-image absolute inset-x-0 top-[-12.5%] block w-full h-[125%] object-cover will-change-transform"
-          src="images/hero.png"
-          alt="A symmetrical data center aisle between rows of server racks, lit in blue and yellow" />
-      </div>
+
+      <div class="fade-bottom"></div>
+      <div class="hero2-frame"></div>
     </section>
 
     <!-- ============ 2) Philosophy ============ -->
-    <section class="about flex flex-col px-6 pt-16 pb-20 md:px-10 lg:pt-28 lg:pb-32">
+    <section id="approach" class="about flex flex-col px-6 pt-16 pb-20 md:px-10 lg:pt-28 lg:pb-12">
       <h2 class="line-block heading" style="--i: 0" data-split>Reliable, by design.</h2>
       <div class="about-grid">
         <p class="line-block label" style="--i: 1" data-split>Our approach</p>
         <div class="body line-block" style="--i: 1">
-          <p data-split>We start with uptime: redundant power, N+1 cooling and multiple network paths, so a single failure never reaches your users.</p>
-          <p data-split>Then we remove the noise. Clean cabling, tight access control and clear monitoring mean every rack has a reason to be exactly where it is.</p>
+          <p data-split>We start with uptime: redundant power, N+1 cooling and multiple network paths, so a single
+            failure never reaches your users.</p>
+          <p data-split>Then we remove the noise. Clean cabling, tight access control and clear monitoring mean every
+            rack has a reason to be exactly where it is.</p>
         </div>
       </div>
       <div class="media">
         <div class="frame">
           <div class="img-wrap">
-            <img class="img" src="images/about.png"
+            <img class="img" src="images/about.webp"
               alt="An industrial data center with overhead cable trays and black server racks lit by red indicators" />
           </div>
         </div>
@@ -129,63 +2746,95 @@
 
     <!-- ============ 3) SelectedWorks (wrapped in #rooms) ============ -->
     <div id="rooms">
-      <section class="sw-root flex flex-col gap-4 lg:gap-10 px-6 md:px-10 pt-8 lg:pt-24 pb-16 lg:pb-24 bg-[#080808] text-white">
+      <section
+        class="sw-root flex flex-col gap-4 lg:gap-6 px-6 md:px-10 pt-8 lg:pt-12 pb-16 lg:pb-24 bg-white text-[#0a0a0a]">
         <h2 class="text-3xl font-medium tracking-tight heading" data-split-word>Inside the facility</h2>
         <div class="works-grid">
 
           <a href="#rooms" class="flex flex-col gap-2 card group reveal lg:gap-4">
             <div class="relative overflow-hidden rounded-md media">
-              <div class="parallax-img"><img src="images/blue.png" class="object-cover w-full h-full"
-                  alt="A blue-lit data center hall with rows of tall server racks and a cooling unit" /></div>
+              <div class="parallax-img"><img src="images/dc_08.webp" decoding="async" class="object-cover w-full h-full"
+                  alt="A close-up of a blue-lit perforated server rack door with rows of LED indicators" /></div>
+              <div class="sw-overlay">
+                <h3 class="sw-overlay-title">Blue Aisle</h3>
+                <div class="sw-reveal">
+                  <p class="sw-desc">Cold-aisle containment with redundant N+1 cooling.</p>
+                </div>
+              </div>
               <div class="curtain"></div>
-            </div>
-            <div class="flex items-baseline justify-between">
-              <span class="text-base tracking-tight lg:text-lg">Blue Aisle</span>
-              <span class="text-base tracking-tight meta lg:text-lg text-white/50">
-                <span class="meta-a">Main hall</span><span class="meta-b" aria-hidden="true">Main hall</span>
-              </span>
             </div>
           </a>
 
           <a href="#rooms" class="flex flex-col gap-2 card group reveal lg:gap-4">
             <div class="relative overflow-hidden rounded-md media">
-              <div class="parallax-img"><img src="images/rack.png" class="object-cover w-full h-full"
+              <div class="parallax-img"><img src="images/dc_01.webp" decoding="async" class="object-cover w-full h-full"
                   alt="A close-up of stacked server units with blue indicator lights and orange latches" /></div>
+              <div class="sw-overlay">
+                <h3 class="sw-overlay-title">Orange Latch</h3>
+                <div class="sw-reveal">
+                  <p class="sw-desc">Tool-less hot-swap server bays, front-serviced.</p>
+                </div>
+              </div>
               <div class="curtain"></div>
-            </div>
-            <div class="flex items-baseline justify-between">
-              <span class="text-base tracking-tight lg:text-lg">Orange Latch</span>
-              <span class="text-base tracking-tight meta lg:text-lg text-white/50">
-                <span class="meta-a">Server rack</span><span class="meta-b" aria-hidden="true">Server rack</span>
-              </span>
             </div>
           </a>
 
           <a href="#rooms" class="flex flex-col gap-2 card group reveal lg:gap-4">
             <div class="relative overflow-hidden rounded-md media">
-              <div class="parallax-img"><img src="images/corridor.png" class="object-cover w-full h-full"
-                  alt="A curved data center corridor with a glass railing and pink and blue neon lighting" /></div>
+              <div class="parallax-img"><img src="images/dc_05.webp" decoding="async" class="object-cover w-full h-full"
+                  alt="A row of white electrical switchgear cabinets with status indicator lights and a high-voltage warning sign" />
+              </div>
+              <div class="sw-overlay">
+                <h3 class="sw-overlay-title">Switchgear</h3>
+                <div class="sw-reveal">
+                  <p class="sw-desc">Monitored switchgear with automatic transfer.</p>
+                </div>
+              </div>
               <div class="curtain"></div>
-            </div>
-            <div class="flex items-baseline justify-between">
-              <span class="text-base tracking-tight lg:text-lg">Neon Corridor</span>
-              <span class="text-base tracking-tight meta lg:text-lg text-white/50">
-                <span class="meta-a">Walkway</span><span class="meta-b" aria-hidden="true">Walkway</span>
-              </span>
             </div>
           </a>
 
           <a href="#rooms" class="flex flex-col gap-2 card group reveal lg:gap-4">
             <div class="relative overflow-hidden rounded-md media">
-              <div class="parallax-img"><img src="images/cyan.png" class="object-cover w-full h-full"
-                  alt="A data center hall with rows of racks showing green indicator lights under cool lighting" /></div>
+              <div class="parallax-img"><img src="images/dc_07.webp" decoding="async" class="object-cover w-full h-full"
+                  alt="A close-up of rack-mounted PDU power outlets with a cable connected under cool blue light" />
+              </div>
+              <div class="sw-overlay">
+                <h3 class="sw-overlay-title">Power Feed</h3>
+                <div class="sw-reveal">
+                  <p class="sw-desc">Dual-corded PDUs for A/B redundant power.</p>
+                </div>
+              </div>
               <div class="curtain"></div>
             </div>
-            <div class="flex items-baseline justify-between">
-              <span class="text-base tracking-tight lg:text-lg">Cyan Bay</span>
-              <span class="text-base tracking-tight meta lg:text-lg text-white/50">
-                <span class="meta-a">Storage hall</span><span class="meta-b" aria-hidden="true">Storage hall</span>
-              </span>
+          </a>
+
+          <a href="#rooms" class="flex flex-col gap-2 card group reveal lg:gap-4">
+            <div class="relative overflow-hidden rounded-md media">
+              <div class="parallax-img"><img src="images/dc_09.webp" decoding="async" class="object-cover w-full h-full"
+                  alt="A close-up of copper busbars and heavy power cabling in a distribution panel" /></div>
+              <div class="sw-overlay">
+                <h3 class="sw-overlay-title">Power Room</h3>
+                <div class="sw-reveal">
+                  <p class="sw-desc">Copper busbars and dual-feed power distribution.</p>
+                </div>
+              </div>
+              <div class="curtain"></div>
+            </div>
+          </a>
+
+          <a href="#rooms" class="flex flex-col gap-2 card group reveal lg:gap-4">
+            <div class="relative overflow-hidden rounded-md media">
+              <div class="parallax-img"><img src="images/dc_03.webp" decoding="async" class="object-cover w-full h-full"
+                  alt="A long symmetrical data center corridor between rows of blue-lit server racks with a glossy floor" />
+              </div>
+              <div class="sw-overlay">
+                <h3 class="sw-overlay-title">Cold Aisle</h3>
+                <div class="sw-reveal">
+                  <p class="sw-desc">Symmetrical main corridor between the cold aisles.</p>
+                </div>
+              </div>
+              <div class="curtain"></div>
             </div>
           </a>
 
@@ -193,11 +2842,318 @@
       </section>
     </div>
 
+    <!-- ============ 4) SqueezeReveal (scroll) ============ -->
+    <div class="sq">
+      <div class="sq-section">
+        <div class="sq-values">
+
+          <div class="sq-values-image">
+            <div class="sq-values-image-inner">
+              <img src="images/about.webp"
+                alt="An industrial data center with overhead cable trays and black server racks lit by red indicators" />
+            </div>
+            <div class="sq-values-dark"></div>
+          </div>
+
+          <div class="sq-values-copy">
+            <div class="sq-values-subtitle-col">
+              <div class="sq-subtitle sq-values-subtitle">
+                <span class="sq-num">02</span><span>Our values</span>
+              </div>
+            </div>
+            <div class="sq-values-content-col">
+              <div class="sq-values-content">
+                <p>We run infrastructure the way our clients run their business — with uptime as the first requirement,
+                  not an afterthought.</p>
+                <p>Behind every rack sits redundant power, N+1 cooling and multiple network paths, so a single failure
+                  never reaches the people who depend on you.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="sq-vision">
+            <div class="sq-vision-text">
+              <div class="sq-subtitle sq-vision-subtitle">
+                <span class="sq-num">03</span><span>Our vision</span>
+              </div>
+
+              <div class="sq-vision-wrapper">
+                <article class="sq-card">
+                  <div class="sq-card-title-mask">
+                    <h3 class="sq-card-title">Reliability</h3>
+                  </div>
+                  <div class="sq-card-content">
+                    <p>Redundant power feeds, N+1 cooling and diverse fibre paths are engineered in from day one. We
+                      design for the failure you hope never happens, so your systems stay online when it does.</p>
+                  </div>
+                </article>
+
+                <article class="sq-card" data-photo="efficiency">
+                  <div class="sq-card-title-mask">
+                    <h3 class="sq-card-title">Efficiency</h3>
+                  </div>
+                  <div class="sq-card-content">
+                    <p>Clean cabling, hot-aisle containment and tight airflow management keep performance high and
+                      energy waste low. Every watt is accounted for, every rack has a reason to be exactly where it is.
+                    </p>
+                  </div>
+                </article>
+
+                <article class="sq-card" data-photo="security">
+                  <div class="sq-card-title-mask">
+                    <h3 class="sq-card-title">Security</h3>
+                  </div>
+                  <div class="sq-card-content">
+                    <p>Tight physical access control, 24/7 monitoring and full audit trails protect what matters. From
+                      mantrap entry to badge-level logging, nothing moves through our halls unseen.</p>
+                  </div>
+                </article>
+              </div>
+            </div>
+
+            <div class="sq-image-wrapper">
+              <div class="sq-image-group" data-photo="efficiency">
+                <div class="sq-image-overlay"></div>
+                <div class="sq-image">
+                  <div class="sq-image-mask">
+                    <div class="sq-image-scale">
+                      <img src="images/corridor.webp"
+                        alt="A curved data center corridor with a glass railing and neon lighting" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="sq-image-group" data-photo="security">
+                <div class="sq-image-overlay"></div>
+                <div class="sq-image">
+                  <div class="sq-image-mask">
+                    <div class="sq-image-scale">
+                      <img src="images/cyan.webp"
+                        alt="A data center hall with rows of racks showing green indicator lights" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ 5) ExpandingQuotes (testimonials) ============ -->
+    <section class="tm" aria-label="Customer testimonials">
+      <div class="tm-stage no-anim" tabindex="0" role="group" aria-label="Customer testimonials">
+        <div class="tm-track">
+
+          <article class="tm-card">
+            <div class="tm-shadow"></div>
+            <div class="tm-sheet">
+              <div class="tm-panel">
+                <p class="tm-quote">Our trading platform cannot blink. CORE's redundant power and N+1 cooling have kept
+                  us at five-nines for three years straight — downtime simply left the conversation.</p>
+                <div class="tm-attr">
+                  <div class="tm-name">Nadia Reyes</div>
+                  <div class="tm-role">Head of Infrastructure, NimbusPay</div>
+                </div>
+                <a class="tm-cta" href="#rooms">
+                  <span class="tm-cta-label">Read story</span>
+                  <span class="tm-cta-icon"><span class="tm-cta-arrow"><svg width="18" height="18" viewBox="0 0 24 24"
+                        fill="none" aria-hidden="true">
+                        <path d="M4 12h15M13 6l6 6-6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
+                          stroke-linejoin="round" />
+                      </svg></span></span>
+                </a>
+              </div>
+            </div>
+            <div class="tm-media">
+              <div class="tm-media-img"><img src="images/blue.webp"
+                  alt="A blue-lit data center hall with rows of tall server racks" style="object-position:center"
+                  draggable="false" /></div>
+              <span class="tm-logo">NimbusPay<small>PAYMENTS INFRA</small></span>
+            </div>
+          </article>
+
+          <article class="tm-card">
+            <div class="tm-shadow"></div>
+            <div class="tm-sheet">
+              <div class="tm-panel">
+                <p class="tm-quote">We moved forty racks in a single weekend. The hot-aisle containment and clean
+                  cabling meant our engineers spent their time on compute, not on chasing airflow problems.</p>
+                <div class="tm-attr">
+                  <div class="tm-name">Marcus Ewan</div>
+                  <div class="tm-role">VP Platform, Orbit Labs</div>
+                </div>
+                <a class="tm-cta" href="#rooms">
+                  <span class="tm-cta-label">Read story</span>
+                  <span class="tm-cta-icon"><span class="tm-cta-arrow"><svg width="18" height="18" viewBox="0 0 24 24"
+                        fill="none" aria-hidden="true">
+                        <path d="M4 12h15M13 6l6 6-6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
+                          stroke-linejoin="round" />
+                      </svg></span></span>
+                </a>
+              </div>
+            </div>
+            <div class="tm-media">
+              <div class="tm-media-img"><img src="images/rack.webp"
+                  alt="Close-up of stacked server units with blue indicators and orange latches"
+                  style="object-position:center" draggable="false" /></div>
+              <span class="tm-logo">Orbit Labs<small>CLOUD COMPUTE</small></span>
+            </div>
+          </article>
+
+          <article class="tm-card">
+            <div class="tm-shadow"></div>
+            <div class="tm-sheet">
+              <div class="tm-panel">
+                <p class="tm-quote">Security was non-negotiable for our patient data. The monitored walkways, mantrap
+                  entry and 24/7 access logs let us pass every audit without a single finding.</p>
+                <div class="tm-attr">
+                  <div class="tm-name">Dr. Priya Anand</div>
+                  <div class="tm-role">CISO, Helix Health</div>
+                </div>
+                <a class="tm-cta" href="#rooms">
+                  <span class="tm-cta-label">Read story</span>
+                  <span class="tm-cta-icon"><span class="tm-cta-arrow"><svg width="18" height="18" viewBox="0 0 24 24"
+                        fill="none" aria-hidden="true">
+                        <path d="M4 12h15M13 6l6 6-6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
+                          stroke-linejoin="round" />
+                      </svg></span></span>
+                </a>
+              </div>
+            </div>
+            <div class="tm-media">
+              <div class="tm-media-img"><img src="images/corridor.webp"
+                  alt="A curved data center corridor with glass railing and neon lighting"
+                  style="object-position:center" draggable="false" /></div>
+              <span class="tm-logo">Helix Health<small>CLINICAL DATA</small></span>
+            </div>
+          </article>
+
+          <article class="tm-card">
+            <div class="tm-shadow"></div>
+            <div class="tm-sheet">
+              <div class="tm-panel">
+                <p class="tm-quote">Throughput used to be our ceiling. After migrating to CORE's storage hall we doubled
+                  our backup windows and still had headroom to spare on day one.</p>
+                <div class="tm-attr">
+                  <div class="tm-name">Lena Vossberg</div>
+                  <div class="tm-role">Director of Storage, DataForge</div>
+                </div>
+                <a class="tm-cta" href="#rooms">
+                  <span class="tm-cta-label">Read story</span>
+                  <span class="tm-cta-icon"><span class="tm-cta-arrow"><svg width="18" height="18" viewBox="0 0 24 24"
+                        fill="none" aria-hidden="true">
+                        <path d="M4 12h15M13 6l6 6-6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
+                          stroke-linejoin="round" />
+                      </svg></span></span>
+                </a>
+              </div>
+            </div>
+            <div class="tm-media">
+              <div class="tm-media-img"><img src="images/cyan.webp"
+                  alt="A data center hall with rows of racks showing green indicator lights"
+                  style="object-position:center" draggable="false" /></div>
+              <span class="tm-logo">DataForge<small>OBJECT STORAGE</small></span>
+            </div>
+          </article>
+
+          <article class="tm-card">
+            <div class="tm-shadow"></div>
+            <div class="tm-sheet">
+              <div class="tm-panel">
+                <p class="tm-quote">Reaching a stable, low-latency backbone across the region changed everything for our
+                  support team. The main corridor build-out just works, day and night.</p>
+                <div class="tm-attr">
+                  <div class="tm-name">Tomás Herrera</div>
+                  <div class="tm-role">Network Lead, Northwind</div>
+                </div>
+                <a class="tm-cta" href="#rooms">
+                  <span class="tm-cta-label">Read story</span>
+                  <span class="tm-cta-icon"><span class="tm-cta-arrow"><svg width="18" height="18" viewBox="0 0 24 24"
+                        fill="none" aria-hidden="true">
+                        <path d="M4 12h15M13 6l6 6-6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
+                          stroke-linejoin="round" />
+                      </svg></span></span>
+                </a>
+              </div>
+            </div>
+            <div class="tm-media">
+              <div class="tm-media-img"><img src="images/hero.webp"
+                  alt="A symmetrical data center aisle between rows of server racks" style="object-position:center"
+                  draggable="false" /></div>
+              <span class="tm-logo">Northwind<small>CONNECTIVITY</small></span>
+            </div>
+          </article>
+
+        </div>
+      </div>
+
+      <div class="tm-dots">
+        <button class="tm-dot" type="button" aria-label="Show testimonial 1"></button>
+        <button class="tm-dot" type="button" aria-label="Show testimonial 2"></button>
+        <button class="tm-dot" type="button" aria-label="Show testimonial 3"></button>
+        <button class="tm-dot" type="button" aria-label="Show testimonial 4"></button>
+        <button class="tm-dot" type="button" aria-label="Show testimonial 5"></button>
+      </div>
+    </section>
+
   </main>
 
+  <!-- ============ Footer ============ -->
+  <footer class="ft">
+    <div class="ft-card">
+      <div class="ft-top">
+        <a class="ft-brand" href="#top" aria-label="SIM — Sheet Metal Solution">
+          <img class="ft-logo" src="images/logo_sim.webp" alt="SIM — Sheet Metal Solution" width="400" height="128" />
+        </a>
+
+        <div class="ft-cols">
+          <div class="ft-col">
+            <span class="ft-label">Company</span>
+            <a href="#approach">Approach</a>
+            <a href="#top">Overview</a>
+            <a href="#">Careers</a>
+          </div>
+          <div class="ft-col">
+            <span class="ft-label">Services</span>
+            <a href="#rooms">Colocation</a>
+            <a href="#rooms">Managed Cloud</a>
+            <a href="#rooms">Connectivity</a>
+          </div>
+          <div class="ft-col">
+            <span class="ft-label">Facility</span>
+            <a href="#rooms">Tour the facility</a>
+            <a href="#rooms">Security</a>
+            <a href="#approach">Uptime &amp; SLA</a>
+          </div>
+          <div class="ft-col">
+            <span class="ft-label">Contact</span>
+            <a href="#">Bangkok, Thailand</a>
+            <a href="mailto:hello@core.th">hello@core.th</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="ft-divider"></div>
+
+      <div class="ft-bottom">
+        <span class="ft-copy">© 2026 CORE</span>
+        <nav class="ft-legal">
+          <a href="#">LinkedIn</a>
+          <a href="#">Privacy</a>
+          <a href="#">Terms</a>
+        </nav>
+      </div>
+    </div>
+  </footer>
+
   <!-- ===== libs: GSAP + ScrollTrigger + Lenis ===== -->
-  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/CustomEase.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/MotionPathPlugin.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.14/dist/lenis.min.js"></script>
 
   <script>
@@ -207,13 +3163,192 @@
     /* ---- Lenis smooth scroll wired to ScrollTrigger (same as composables/useLenis.ts) ---- */
     const lenis = new Lenis();
     lenis.on('scroll', ScrollTrigger.update);
+
+    /* ============ ScrollMorphBar header (ported from ScrollMorphBar.vue) ============ */
+    (function () {
+      const root = document.querySelector('.smb');
+      if (!root) return;
+
+      /* --- morph: shrink full-width bar into a centred pill on scroll --- */
+      const SCROLL_RANGE = 160, LERP = 0.18;
+      const easeStep = (t) => t * t * (3 - 2 * t);
+      let target = 0, current = 0, ticking = false;
+      const readScroll = () => {
+        target = Math.min(1, Math.max(0, window.scrollY / SCROLL_RANGE));
+        if (!ticking) { ticking = true; requestAnimationFrame(frame); }
+      };
+      function frame() {
+        current += (target - current) * (REDUCE ? 1 : LERP);
+        if (Math.abs(target - current) < 0.001) current = target;
+        root.style.setProperty('--smb-p', easeStep(current).toFixed(4));
+        if (current !== target) requestAnimationFrame(frame);
+        else ticking = false;
+      }
+      lenis.on('scroll', readScroll);
+      window.addEventListener('resize', readScroll, { passive: true });
+      readScroll(); current = target; root.style.setProperty('--smb-p', easeStep(current).toFixed(4));
+
+      /* --- desktop dropdowns --- */
+      const navItems = root.querySelectorAll('.smb-nav-item[data-menu]');
+      const closeAll = () => {
+        navItems.forEach((it) => {
+          it.classList.remove('is-open');
+          it.querySelector('[data-toggle]')?.setAttribute('aria-expanded', 'false');
+        });
+        root.classList.remove('is-menu-open');
+      };
+      navItems.forEach((item) => {
+        const toggle = item.querySelector('[data-toggle]');
+        toggle?.addEventListener('click', (e) => {
+          e.preventDefault();
+          const willOpen = !item.classList.contains('is-open');
+          closeAll();
+          if (willOpen) {
+            item.classList.add('is-open');
+            toggle.setAttribute('aria-expanded', 'true');
+            root.classList.add('is-menu-open');
+          }
+        });
+        // list-preview crossfade: hovering an item swaps the big image
+        const panelItems = item.querySelectorAll('.smb-panel-item[data-key]');
+        const mediaImgs = item.querySelectorAll('.smb-panel-media-img[data-key]');
+        const subGroups = item.querySelectorAll('.smb-sub-group[data-key]');
+        panelItems.forEach((pi) => {
+          const activate = () => {
+            const key = pi.getAttribute('data-key');
+            panelItems.forEach((x) => x.classList.toggle('is-active', x === pi));
+            mediaImgs.forEach((m) => m.classList.toggle('is-active', m.getAttribute('data-key') === key));
+            subGroups.forEach((s) => s.classList.toggle('is-active', s.getAttribute('data-key') === key));
+          };
+          pi.addEventListener('mouseenter', activate);
+          pi.addEventListener('focus', activate);
+        });
+      });
+      // clicking a panel link or outside the nav closes the dropdowns
+      root.querySelectorAll('.smb-panel a[href]').forEach((a) => a.addEventListener('click', closeAll));
+      document.addEventListener('click', (e) => {
+        if (!root.querySelector('.smb-nav').contains(e.target)) closeAll();
+      });
+
+      /* --- mobile full-screen sheet --- */
+      const sheet = document.getElementById('smb-sheet');
+      const toggleBtn = root.querySelector('.smb-toggle');
+      const groups = sheet.querySelectorAll('.smb-group');
+      let sheetOpen = false, parkTimer = null;
+      const measure = (g) => (g.querySelector('.smb-drawer-inner')?.offsetHeight ?? 0);
+      const setSheet = (open) => {
+        if (open === sheetOpen) return;
+        sheetOpen = open;
+        toggleBtn.setAttribute('aria-expanded', String(open));
+        toggleBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+        if (open) {
+          clearTimeout(parkTimer);
+          sheet.hidden = false;
+          lenis.stop(); document.body.style.overflow = 'hidden';
+          requestAnimationFrame(() => sheet.classList.add('is-open'));
+        } else {
+          sheet.classList.remove('is-open');
+          lenis.start(); document.body.style.overflow = '';
+          groups.forEach((g) => { g.classList.remove('is-open'); g.querySelector('.smb-sheet-row')?.setAttribute('aria-expanded', 'false'); });
+          parkTimer = setTimeout(() => { if (!sheetOpen) sheet.hidden = true; }, 450);
+        }
+      };
+      toggleBtn.addEventListener('click', () => setSheet(!sheetOpen));
+      groups.forEach((g) => {
+        const row = g.querySelector('.smb-sheet-row');
+        row.addEventListener('click', () => {
+          const willOpen = !g.classList.contains('is-open');
+          groups.forEach((o) => { if (o !== g) { o.classList.remove('is-open'); o.querySelector('.smb-sheet-row')?.setAttribute('aria-expanded', 'false'); } });
+          if (willOpen) g.style.setProperty('--smb-drawer-h', measure(g) + 'px');
+          g.classList.toggle('is-open', willOpen);
+          row.setAttribute('aria-expanded', String(willOpen));
+        });
+      });
+      sheet.querySelectorAll('a[href]').forEach((a) => a.addEventListener('click', () => setSheet(false)));
+      window.matchMedia('(min-width: 901px)').addEventListener('change', (e) => { if (e.matches) setSheet(false); });
+
+      /* --- Escape closes whatever is open --- */
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        if (root.querySelector('.smb-nav-item.is-open')) closeAll();
+        else if (sheetOpen) setSheet(false);
+      });
+    })();
     gsap.ticker.add((t) => lenis.raf(t * 1000));
     gsap.ticker.lagSmoothing(0);
+
+    /* ============ Hero squeeze on scroll: as you scroll the hero's visible area clips inward
+       (rounded) revealing a page-colour margin, and a border frame tracks the clip edge. Uses
+       clip-path (NOT a scale on the video) so the playing video never resamples = no shimmer. ============ */
+    (function () {
+      if (REDUCE) return;
+      // Mobile: keep the hero full-bleed — no scroll squeeze (the inset read as an unwanted zoom).
+      if (window.matchMedia('(max-width: 720px)').matches) return;
+      const hero = document.querySelector('.hero2');
+      if (!hero) return;
+      const frame = hero.querySelector('.hero2-frame');
+      const inner = hero.querySelector('.hero2-inner');
+      const MAX_INSET = 56, MAX_RADIUS = 40; // px at full squeeze
+      const apply = (p) => {
+        if (p <= 0.001) { hero.style.clipPath = ''; if (frame) frame.style.opacity = '0'; if (inner) inner.style.transform = ''; return; }
+        const inset = MAX_INSET * p, r = MAX_RADIUS * p;
+        hero.style.clipPath = `inset(${inset}px round ${r}px)`;
+        // push the text block inward by the same inset so it keeps its gap from the squeezed edge
+        if (inner) inner.style.transform = `translateX(${inset}px)`;
+        if (frame) {
+          frame.style.top = frame.style.right = frame.style.bottom = frame.style.left = inset + 'px';
+          frame.style.borderRadius = r + 'px';
+          frame.style.opacity = String(Math.min(1, p * 2));
+        }
+      };
+      ScrollTrigger.create({
+        trigger: hero,
+        start: 'top top',
+        end: 'center top',   // squeeze completes after scrolling ~half the hero
+        scrub: true,
+        onUpdate: (s) => apply(s.progress),
+        onRefresh: (s) => apply(s.progress),
+      });
+    })();
+
+    /* ============ Hero title + description — split-line reveal ============ */
+    (function () {
+      const title = document.querySelector('.hero2-title');
+      if (!title) return;
+      if (REDUCE || typeof SplitText === 'undefined') return; // reduced motion / no lib → static title
+      gsap.registerPlugin(SplitText);
+      const sub = document.querySelector('.hero2-sub');
+      const cta = document.querySelector('.hero2 .cta-wrap');
+      // Hide synchronously (inline script runs before first paint) so the full text never flashes
+      // before the animation primes.
+      gsap.set([title, sub, cta].filter(Boolean), { autoAlpha: 0 });
+      const run = () => {
+        // Split into lines, each masked (overflow-clip) so it rolls up from below its own line box.
+        const split = new SplitText(title, { type: 'lines', mask: 'lines', linesClass: 'hero-line' });
+        gsap.set(title, { autoAlpha: 1 });
+        gsap.from(split.lines, { yPercent: 115, duration: 1.1, ease: 'expo.out', stagger: 0.12, delay: 0.1 });
+        // Description follows the title with the same roll-up (solid colour → no mask-escape ghost).
+        if (sub) {
+          const subSplit = new SplitText(sub, { type: 'lines', mask: 'lines' });
+          gsap.set(sub, { autoAlpha: 1 });
+          gsap.from(subSplit.lines, { yPercent: 100, duration: 0.9, ease: 'expo.out', stagger: 0.08, delay: 0.55 });
+        }
+        // CTA closes the sequence: fade + rise, same ease as the text (wrapper only, so the
+        // cursor-following glow logic on its children is untouched). fromTo because the wrapper
+        // was pre-hidden above, so a plain .from would animate back to autoAlpha:0.
+        if (cta) gsap.fromTo(cta, { autoAlpha: 0, y: 16 }, { autoAlpha: 1, y: 0, duration: 0.8, ease: 'expo.out', delay: 0.95 });
+      };
+      // Wait for Inter to load so line-wrapping is measured against the final font (avoids a reflow
+      // that would re-break the lines after the split).
+      (document.fonts?.ready ?? Promise.resolve()).then(run);
+    })();
 
     /* anchor links -> smooth scroll via Lenis */
     document.querySelectorAll('a[href^="#"]').forEach((a) => {
       a.addEventListener('click', (e) => {
-        const t = document.querySelector(a.getAttribute('href'));
+        const href = a.getAttribute('href');
+        if (!href || href === '#') return;
+        const t = document.querySelector(href);
         if (t) { e.preventDefault(); lenis.scrollTo(t); }
       });
     });
@@ -233,27 +3368,45 @@
       });
     }
 
-    /* ============ EditorialIntro ============ */
+    /* ============ Hero (Huly-style spotlight) ============ */
     (function () {
-      const root = document.querySelector('.ei-root');
-      if (!root) return;
-      const lines = root.querySelectorAll('.hl-line');
-      const aside = root.querySelector('.ei-aside');
-      const media = root.querySelector('.ei-media');
-      const image = root.querySelector('.ei-image');
+      const hero = document.querySelector('.hero2');
+      if (!hero) return;
 
-      // entrance: headline rolls up line-by-line -> aside fades -> media clip-opens -> image un-zooms
-      const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
-      tl.from(lines, { yPercent: 115, duration: 1, stagger: 0.08 })
-        .from(aside.children, { y: 24, opacity: 0, duration: 0.8, stagger: 0.12 }, '-=0.7')
-        .from(media, { clipPath: 'inset(100% 0% 0% 0%)', duration: 1.1 }, '-=0.9')
-        .from(image, { scale: 1.18, duration: 1.4, ease: 'power2.out' }, '<');
+      /* --- CTA: orange glow ball follows the cursor --- */
+      const btn = hero.querySelector('.cta-btn');
+      const glow = hero.querySelector('.cta-ball');
+      const bgGlowR = hero.querySelector('.btn-glow:not(.flip-grad)');
+      const bgGlowL = hero.querySelector('.btn-glow.flip-grad');
+      if (btn && !REDUCE) {
+        const BG_FADE = 0.35, IDLE_RATIO = 1.0, RETURN_DELAY = 1000;
+        const idleX = () => (IDLE_RATIO - 0.5) * btn.getBoundingClientRect().width;
+        gsap.set(glow, { xPercent: -50, yPercent: -50 });
+        const st = { x: idleX() };
+        const applyGlow = () => {
+          gsap.set(glow, { x: st.x });
+          const K = btn.getBoundingClientRect().width * BG_FADE;
+          bgGlowR.style.opacity = Math.max(0, Math.min(1, st.x / K));
+          bgGlowL.style.opacity = Math.max(0, Math.min(1, -st.x / K));
+        };
+        applyGlow();
+        const moveTo = gsap.quickTo(st, 'x', { duration: 0.4, ease: 'power3', onUpdate: applyGlow });
+        let returnTimer = null;
+        btn.addEventListener('mousemove', (e) => {
+          clearTimeout(returnTimer);
+          const rect = btn.getBoundingClientRect();
+          moveTo(e.clientX - rect.left - rect.width / 2);
+        });
+        btn.addEventListener('mouseleave', () => {
+          clearTimeout(returnTimer);
+          returnTimer = setTimeout(() => moveTo(idleX()), RETURN_DELAY);
+        });
+      }
 
-      // parallax: image drifts -8% -> 8% of its own height, scrubbed to scroll
-      gsap.fromTo(image, { yPercent: -8 }, {
-        yPercent: 8, ease: 'none',
-        scrollTrigger: { trigger: media, start: 'top bottom', end: 'bottom top', scrub: true },
-      });
+      /* NOTE: scroll-scrub parallax/zoom was removed here — continuously transforming
+         a *playing* <video> per scroll frame makes the compositor resample it at
+         fractional scale → visible shimmer (hero.vue avoids this because it zooms an
+         IMAGE, not video). The one-shot intro zoom-settle below (CSS) is kept. */
     })();
 
     /* ============ Philosophy ============ */
@@ -297,68 +3450,506 @@
       const wrap = el.querySelector('.img-wrap');
       if (media) {
         const st = { trigger: media, start: 'top bottom', end: 'center center', scrub: true, invalidateOnRefresh: true };
-        gsap.fromTo(frame, { clipPath: 'inset(34% 38% 34% 38% round 18px)' },
+        gsap.fromTo(frame, { clipPath: 'inset(4% 4% 4% 4% round 0px)' },
           { clipPath: 'inset(0% 0% 0% 0% round 0px)', ease: 'none', scrollTrigger: { ...st } });
-        gsap.fromTo(wrap, { scale: 1.2 }, { scale: 1, ease: 'none', scrollTrigger: { ...st } });
+
+        // cta.vue-style parallax + zoom: image drifts (yPercent) and slowly zooms out
+        // across the full scroll pass. scrub:0.85 adds a ~1s lerp catch-up for a floaty feel.
+        if (wrap) {
+          gsap.fromTo(wrap, { yPercent: -8, scale: 1.2 },
+            {
+              yPercent: 8, scale: 1, ease: 'none',
+              scrollTrigger: { trigger: media, start: 'top bottom', end: 'bottom top', scrub: 0.85, invalidateOnRefresh: true }
+            });
+        }
       }
     })();
 
-    /* ============ SelectedWorks ============ */
+    /* ============ SelectedWorks — Osmo queued rise+fade reveal (ported from services.vue / useQueuedReveal) ============ */
     (function () {
-      const el = document.querySelector('.sw-root');
-      if (!el) return;
-      const he = el.querySelector('.heading');
-      if (he) splitWords(he, true); // heading words carry --word index
-      const PARALLAX = [6, 10, 5, 8];
-
-      if (REDUCE) {
-        he && he.classList.add('is-inview');
-        el.querySelectorAll('.reveal').forEach((i) => i.classList.add('revealed'));
-        return;
-      }
-
-      // heading roll-up (one-shot)
-      if (he && 'IntersectionObserver' in window) {
-        const io = new IntersectionObserver((es) => {
-          if (es.some((e) => e.isIntersecting)) { he.classList.add('is-inview'); io.disconnect(); }
-        }, { threshold: 0.15, rootMargin: '0px 0px -10% 0px' });
-        requestAnimationFrame(() => requestAnimationFrame(() => io.observe(he)));
-      } else if (he) { he.classList.add('is-inview'); }
-
-      // curtain reveal, queued one-by-one in reading order
-      if ('IntersectionObserver' in window) {
-        const queue = []; let draining = false;
-        const drainNext = () => {
-          const item = queue.shift();
-          if (!item) { draining = false; return; }
-          item.classList.add('revealed');
-          setTimeout(drainNext, 75);
-        };
-        const io = new IntersectionObserver((entries) => {
-          entries.filter((e) => e.isIntersecting)
-            .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top || a.boundingClientRect.left - b.boundingClientRect.left)
-            .forEach((e) => { queue.push(e.target); io.unobserve(e.target); });
-          if (queue.length && !draining) { draining = true; setTimeout(drainNext, 100); }
-        }, { threshold: 0.15, rootMargin: '0px 0px -10% 0px' });
-        requestAnimationFrame(() => requestAnimationFrame(() => {
-          el.querySelectorAll('.reveal').forEach((item) => {
-            if (item.getBoundingClientRect().bottom <= 0) item.classList.add('revealed');
-            else io.observe(item);
-          });
-        }));
-      } else {
-        el.querySelectorAll('.reveal').forEach((i) => i.classList.add('revealed'));
-      }
-
-      // per-image parallax drift, scrubbed to scroll (different depth each)
-      el.querySelectorAll('.parallax-img').forEach((p, idx) => {
-        const amt = PARALLAX[idx % PARALLAX.length];
-        gsap.fromTo(p, { yPercent: -amt }, {
-          yPercent: amt, ease: 'none',
-          scrollTrigger: { trigger: p, start: 'top bottom', end: 'bottom top', scrub: true, invalidateOnRefresh: true },
+      const root = document.querySelector('.sw-root');
+      if (!root) return;
+      const items = Array.from(root.querySelectorAll('.card'));
+      if (!items.length) return;
+      if (REDUCE) return; // reduced motion: leave cards in their resting (visible) state
+      // Each card starts hidden (autoAlpha 0, pushed down 4em) and rises + fades in on enter:
+      // y -> 0 with expo.out (the smooth, premium decelerating slide), opacity with power1.out.
+      // Drained one per 0.075s so a whole row never pops at once. IntersectionObserver drives
+      // it (not ScrollTrigger onEnter), per this file's convention.
+      gsap.set(items, { autoAlpha: 0, y: '4em' });
+      const reveal = (item) => {
+        item.classList.add('revealed'); // fires the curtain wipe (CSS) alongside the rise+fade
+        gsap.to(item, { autoAlpha: 1, duration: 0.5, ease: 'power2.out', overwrite: 'auto' });
+        // On complete, clear the leftover inline transform so the card drops its GPU compositor
+        // layer. Left promoted, Chrome paints a faint dark edge/ghost where the rounded+clipped
+        // image corners meet the layer — most visible once fully opaque (near the end). y is
+        // already 0 here, so clearing is seamless.
+        gsap.to(item, {
+          y: '0em', duration: 1.2, ease: 'expo.out', overwrite: 'auto',
+          onComplete: () => gsap.set(item, { clearProps: 'transform' })
         });
+      };
+      if (!('IntersectionObserver' in window)) { items.forEach(reveal); return; }
+      const queue = [];
+      let running = false;
+      const drainNext = () => {
+        const item = queue.shift();
+        if (!item) { running = false; return; }
+        reveal(item);
+        gsap.delayedCall(0.075, drainNext);
+      };
+      const io = new IntersectionObserver((entries) => {
+        entries.filter((e) => e.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top
+            || a.boundingClientRect.left - b.boundingClientRect.left)
+          .forEach((e) => { queue.push(e.target); io.unobserve(e.target); });
+        if (queue.length && !running) { running = true; gsap.delayedCall(0.1, drainNext); }
+      }, { threshold: 0, rootMargin: '0px 0px -5% 0px' });
+      // Items already scrolled past above the fold: show outright (never left hidden).
+      items.forEach((item) => {
+        if (item.getBoundingClientRect().bottom <= 0) { gsap.set(item, { autoAlpha: 1, y: '0em' }); item.classList.add('revealed'); }
+        else io.observe(item);
       });
     })();
+
+    /* ============ SelectedWorks — per-card description hover reveal (ported from Downloads/section) ============ */
+    (function () {
+      const root = document.querySelector('.sw-root');
+      if (!root) return;
+      if (REDUCE) return;                                             // reduced motion → CSS shows desc statically
+      if (!window.matchMedia('(hover: hover)').matches) return;       // touch → CSS shows desc statically
+      if (typeof SplitText === 'undefined') return;
+      gsap.registerPlugin(SplitText);
+      if (typeof CustomEase !== 'undefined') gsap.registerPlugin(CustomEase);
+      // Same curve as the reference; fall back to a built-in ease if CustomEase failed to load.
+      const ease = (typeof CustomEase !== 'undefined')
+        ? CustomEase.create('swReveal', 'M0,0 C0.51,0 0,1 1,1')
+        : 'power2.inOut';
+      const grid = root.querySelector('.works-grid') || root;
+      grid.querySelectorAll('.card').forEach((card) => {
+        const reveal = card.querySelector('.sw-reveal');
+        const desc = card.querySelector('.sw-desc');
+        if (!reveal || !desc) return;
+        // Split the description into lines, each masked (overflow-hidden) so it rolls up from below.
+        const split = new SplitText(desc, { type: 'lines', mask: 'lines' });
+        const tl = gsap.timeline({ paused: true });
+        tl.to(reveal, { height: 'auto', duration: 0.8, ease }, 0);
+        tl.from(split.lines, { yPercent: (i) => 100 + i * 40, stagger: 0.02, duration: 0.8, ease, force3D: true }, '<');
+        tl.progress(1).progress(0); // prime the auto-height measurement, then reset to hidden
+        card._swTl = tl;
+      });
+      // Per-card hover: pointerenter/leave don't bubble and don't fire on moves between a
+      // card's own children, so there's no relatedTarget bookkeeping and no stray reverse()
+      // mid-hover — fixes the intermittent "hover doesn't stick" from the old mouseover/out
+      // delegation. The whole card (image, title, desc) is the hover target.
+      grid.querySelectorAll('.card').forEach((card) => {
+        if (!card._swTl) return;
+        card.addEventListener('pointerenter', () => card._swTl.play());
+        card.addEventListener('pointerleave', () => card._swTl.reverse());
+      });
+    })();
+
+    /* ============ ExpandingQuotes (testimonials) ============ */
+    (function () {
+      const root = document.querySelector('.tm');
+      if (!root) return;
+      const stage = root.querySelector('.tm-stage');
+      const track = root.querySelector('.tm-track');
+      const dots = Array.from(root.querySelectorAll('.tm-dot'));
+
+      let index = 2, prevIndex = -1, G = null, parts = [], dragDX = 0;
+
+      // Mobile swaps the drag-morph carousel for native CSS scroll-snap (see @media ≤720px).
+      const TM_MQ = window.matchMedia('(max-width: 720px)');
+      const syncDots = () => dots.forEach((d, i) => d.classList.toggle('is-active', i === index));
+      // strip any inline layout the desktop carousel wrote, so the CSS scroll-snap can take over
+      const clearInlineLayout = () => {
+        track.style.transform = '';
+        parts.forEach((p) => {
+          p.el.style.transform = ''; p.sheet.style.clipPath = ''; p.media.style.clipPath = '';
+          p.img.style.transform = ''; p.logo.style.transform = ''; p.shadow.style.transform = '';
+        });
+      };
+      // which card is nearest the stage centre (drives the dots while swiping)
+      const activeCardFromScroll = () => {
+        const mid = stage.scrollLeft + stage.clientWidth / 2;
+        let best = 0, bestD = Infinity;
+        parts.forEach((p, i) => { const c = p.el.offsetLeft + p.el.offsetWidth / 2, d = Math.abs(c - mid); if (d < bestD) { bestD = d; best = i; } });
+        return best;
+      };
+
+      const num = (cs, v) => parseFloat(cs.getPropertyValue(v));
+      function measure() {
+        const cs = getComputedStyle(root);
+        const cardW = num(cs, '--tm-card-w'), cardH = num(cs, '--tm-card-h');
+        const tileW = num(cs, '--tm-tile-w'), tileH = num(cs, '--tm-tile-h');
+        const pad = num(cs, '--tm-pad'), mediaW = num(cs, '--tm-media-w'), mediaH = num(cs, '--tm-media-h');
+        const rCard = num(cs, '--tm-r-card'), rTile = num(cs, '--tm-r-tile');
+        const mediaLeft = cardW - pad - mediaW;
+        const insetX = (mediaW - tileW) / 2, insetY = (mediaH - tileH) / 2;
+        return {
+          cardW, cardH, tileW, tileH, gap: num(cs, '--tm-gap'), insetX, insetY,
+          tileX: mediaLeft + insetX, tileY: pad + insetY,
+          mediaClip: `inset(${insetY}px ${insetX}px round ${rTile}px)`,
+          mediaClipOpen: `inset(0px round ${rTile}px)`,
+          sheetClip: `inset(${pad + insetY + 1}px ${cardW - mediaLeft - insetX - tileW + 1}px ${cardH - pad - insetY - tileH + 1}px ${mediaLeft + insetX + 1}px round ${rCard}px)`,
+          sheetClipOpen: `inset(0px round ${rCard}px)`,
+          imgScale: tileH / mediaH, shadowSX: tileW / cardW, shadowSY: tileH / cardH,
+        };
+      }
+      function layout() {
+        const left = []; let x = 0;
+        for (let i = 0; i < parts.length; i++) { left.push(x); x += (i === index ? G.cardW : G.tileW) + G.gap; }
+        return left;
+      }
+      function render() {
+        if (TM_MQ.matches) return;            // mobile: native scroll-snap, no JS layout
+        if (!G || !parts.length) return;
+        const visLeft = layout();
+        parts.forEach((p, i) => {
+          const active = i === index;
+          p.el.classList.toggle('is-active', active);
+          p.el.classList.toggle('is-prev', i === prevIndex);
+          const cx = active ? visLeft[i] : visLeft[i] - G.tileX;
+          p.el.style.transform = `translate3d(${cx}px,0,0)`;
+          p.sheet.style.clipPath = active ? G.sheetClipOpen : G.sheetClip;
+          p.media.style.clipPath = active ? G.mediaClipOpen : G.mediaClip;
+          p.img.style.transform = `scale(${active ? 1 : G.imgScale})`;
+          p.logo.style.transform = active ? 'translate3d(0,0,0)' : `translate3d(${G.insetX}px,${-G.insetY}px,0)`;
+          p.shadow.style.transform = active ? 'translate3d(0,0,0)' : `translate3d(${G.tileX}px,${G.tileY}px,0) scale(${G.shadowSX},${G.shadowSY})`;
+        });
+        dots.forEach((d, i) => d.classList.toggle('is-active', i === index));
+        const centre = visLeft[index] + G.cardW / 2;
+        track.style.transform = `translate3d(${stage.clientWidth / 2 - centre + dragDX}px,0,0)`;
+      }
+      function go(i) {
+        const next = (i + parts.length) % parts.length;
+        if (TM_MQ.matches) {                   // mobile: scroll the chosen card into view
+          index = next; syncDots();
+          stage.scrollTo({ left: parts[next].el.offsetLeft - 16, behavior: 'smooth' });
+          return;
+        }
+        if (next === index) return;
+        prevIndex = index; index = next; render();
+      }
+
+      /* --- pointer drag + tap-to-centre --- */
+      const SLOP = 5;
+      let pressing = false, dragging = false, downX = 0, downTarget = null, rawDX = 0, pointerId = null;
+      stage.addEventListener('pointerdown', (e) => {
+        if (TM_MQ.matches) return;             // mobile: let native scroll handle touch
+        if (e.button !== 0) return;
+        pressing = true; dragging = false; dragDX = rawDX = 0;
+        downX = e.clientX; downTarget = e.target; pointerId = e.pointerId;
+      });
+      stage.addEventListener('pointermove', (e) => {
+        if (TM_MQ.matches || !pressing) return;
+        const dx = e.clientX - downX;
+        if (!dragging) {
+          if (Math.abs(dx) < SLOP) return;
+          dragging = true; stage.classList.add('is-dragging');
+          try { stage.setPointerCapture(pointerId); } catch (_) { }
+        }
+        rawDX = dx; dragDX = dx * .55; render();
+      });
+      function endDrag() {
+        if (!pressing) return;
+        pressing = false;
+        if (dragging) {
+          dragging = false; stage.classList.remove('is-dragging');
+          try { if (pointerId !== null && stage.hasPointerCapture(pointerId)) stage.releasePointerCapture(pointerId); } catch (_) { }
+          const steps = Math.round(-rawDX / (G.tileW + G.gap));
+          dragDX = rawDX = 0;
+          if (steps) go(index + steps); else render();
+        } else if (downTarget && !downTarget.closest('.tm-cta')) {
+          const card = downTarget.closest('.tm-card');
+          if (card) go(parts.findIndex((p) => p.el === card));
+        }
+        downTarget = null;
+      }
+      root.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight') { e.preventDefault(); go(index + 1); }
+        if (e.key === 'ArrowLeft') { e.preventDefault(); go(index - 1); }
+      });
+      dots.forEach((d, i) => d.addEventListener('click', () => go(i)));
+
+      /* --- lifecycle --- */
+      let resizeRAF = 0;
+      const onResize = () => {
+        if (TM_MQ.matches) return;             // mobile: CSS scroll-snap, nothing to measure
+        cancelAnimationFrame(resizeRAF);
+        resizeRAF = requestAnimationFrame(() => {
+          stage.classList.add('no-anim');
+          G = measure(); render();
+          requestAnimationFrame(() => stage.classList.remove('no-anim'));
+        });
+      };
+
+      parts = Array.from(root.querySelectorAll('.tm-card')).map((el) => ({
+        el,
+        shadow: el.querySelector('.tm-shadow'),
+        sheet: el.querySelector('.tm-sheet'),
+        media: el.querySelector('.tm-media'),
+        img: el.querySelector('.tm-media-img'),
+        logo: el.querySelector('.tm-logo'),
+      }));
+      G = measure(); render();
+      stage.classList.add('is-ready');
+      if (TM_MQ.matches) { clearInlineLayout(); index = 0; syncDots(); }  // mobile: start on first card
+      requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.remove('no-anim')));
+      window.addEventListener('resize', onResize, { passive: true });
+      window.addEventListener('pointerup', endDrag);
+      window.addEventListener('pointercancel', endDrag);
+
+      // mobile: native swipe scroll keeps the dots in sync
+      let tmScrollRAF = 0;
+      stage.addEventListener('scroll', () => {
+        if (!TM_MQ.matches || tmScrollRAF) return;
+        tmScrollRAF = requestAnimationFrame(() => {
+          tmScrollRAF = 0;
+          const a = activeCardFromScroll();
+          if (a !== index) { index = a; syncDots(); }
+        });
+      }, { passive: true });
+
+      // crossing the breakpoint (rotate / resize): switch modes cleanly
+      TM_MQ.addEventListener('change', (e) => {
+        if (e.matches) { clearInlineLayout(); index = 0; prevIndex = -1; syncDots(); stage.scrollTo({ left: 0 }); }
+        else { stage.classList.add('no-anim'); index = 2; prevIndex = -1; G = measure(); render(); requestAnimationFrame(() => stage.classList.remove('no-anim')); }
+      });
+    })();
+
+    /* ============ SqueezeReveal (scroll) ============ */
+    (function () {
+      const root = document.querySelector('.sq');
+      if (!root || typeof SplitText === 'undefined') return;
+      gsap.registerPlugin(SplitText);
+
+      const q = (s) => root.querySelector(s);
+      const section = q('.sq-section');
+      const screen = q('.sq-values');
+      const valuesImage = q('.sq-values-image');
+      const valuesInner = q('.sq-values-image-inner');
+      const valuesSubtitle = q('.sq-values-subtitle');
+      const valuesContent = q('.sq-values-content');
+      const visionSubtitle = q('.sq-vision-subtitle');
+      const visionWrap = q('.sq-vision-wrapper');
+      const visionPanel = q('.sq-image-wrapper');
+
+      const CONFIG = {
+        squeezeStartOffset: 0.25, cardScrollOffset: 0.75, scrubAmount: 0.6,
+        revealEase: 'expo.out', revealDuration: 1.2, revealStagger: 0.1, lineStagger: 0.05, titleLeadDelay: 0.15,
+        fadeEase: 'power2.out', fadeOutDuration: 0.25, subtitleFadeDuration: 0.35,
+        heroLineDuration: 1.1, heroLineDelay: 0.2,
+        openingImageZoom: 1.2, wipeImageZoom: 1.15, coveredOverlayOpacity: 0.9,
+        parallaxInPercent: -15, parallaxOutPercent: 15,
+        narrowBreakpoint: 1279, browserChromeSlop: 160, resizeDebounce: 200,
+      };
+
+      let triggers = [], splits = [], visionCards = [], valuesLines = [], currentCardIndex = 0;
+      let resizeTimer = null, lastW = window.innerWidth, lastH = window.innerHeight, isStatic = false;
+
+      const prefersReduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const isNarrow = () => window.matchMedia(`(max-width: ${CONFIG.narrowBreakpoint}px)`).matches;
+      const topOffset = () => parseFloat(getComputedStyle(root).getPropertyValue('--sq-top')) || 0;
+      const vh = () => window.innerHeight - topOffset();
+      const measureViewportHeight = () => root.style.setProperty('--sq-vh', `${vh()}px`);
+
+      function splitCopy(el) {
+        const lines = [];
+        el.querySelectorAll('p').forEach((p) => {
+          const split = SplitText.create(p, { type: 'lines', linesClass: 'sq-line', mask: 'lines' });
+          splits.push(split); lines.push(...split.lines);
+        });
+        return lines;
+      }
+      const revertSplits = () => { splits.forEach((s) => s.revert()); splits = []; };
+
+      // move each card's photo into its card (static) or back into the right panel (desktop)
+      function placeGroups() {
+        root.querySelectorAll('.sq-card[data-photo]').forEach((card) => {
+          const photo = card.dataset.photo;
+          const group = root.querySelector(`.sq-image-group[data-photo="${photo}"]`);
+          if (!group) return;
+          (isStatic ? card : visionPanel).appendChild(group);
+        });
+      }
+
+      function collectCards() {
+        visionCards = [...root.querySelectorAll('.sq-card')].map((element) => {
+          const photo = element.dataset.photo;
+          const group = photo ? root.querySelector(`.sq-image-group[data-photo="${photo}"]`) : null;
+          return {
+            element, title: element.querySelector('.sq-card-title'), content: element.querySelector('.sq-card-content'),
+            group, image: group?.querySelector('.sq-image') ?? null, mask: group?.querySelector('.sq-image-mask') ?? null,
+            scale: group?.querySelector('.sq-image-scale') ?? null, overlay: group?.querySelector('.sq-image-overlay') ?? null,
+            lines: [], reveal: null,
+          };
+        });
+      }
+
+      gsap.registerEffect({
+        name: 'revealTitle', extendTimeline: true,
+        defaults: { ease: CONFIG.revealEase, duration: CONFIG.revealDuration, stagger: CONFIG.revealStagger },
+        effect: (targets, vars) => gsap.timeline({ defaults: vars }).to(targets, { yPercent: 0 }),
+      });
+
+      function resetAnimatedStyles() {
+        gsap.set([valuesImage, valuesInner, visionSubtitle], { clearProps: 'all' });
+        if (valuesLines.length) gsap.set(valuesLines, { clearProps: 'all' });
+        visionCards.forEach((card) => {
+          gsap.set([card.title, ...card.lines], { clearProps: 'all' });
+          if (card.group) gsap.set([card.image, card.mask, card.scale, card.overlay], { clearProps: 'all' });
+          card.reveal?.kill();
+        });
+      }
+      function setStartingStates() {
+        gsap.set(visionSubtitle, { autoAlpha: 0 });
+        gsap.set(valuesInner, { scale: CONFIG.openingImageZoom });
+        visionCards.forEach((card) => {
+          gsap.set([card.title, ...card.lines], { autoAlpha: 0, yPercent: 100 });
+          if (!card.group) return;
+          gsap.set(card.image, { yPercent: 100 });
+          gsap.set(card.mask, { yPercent: -100 });
+          gsap.set(card.scale, { scale: CONFIG.wipeImageZoom });
+        });
+      }
+      const hideValuesCopy = () => gsap.to([valuesSubtitle, ...valuesLines], { autoAlpha: 0, duration: CONFIG.subtitleFadeDuration, ease: CONFIG.fadeEase, overwrite: 'auto' });
+      function showValuesCopy() {
+        gsap.to(valuesSubtitle, { autoAlpha: 1, duration: CONFIG.subtitleFadeDuration, ease: CONFIG.fadeEase, overwrite: 'auto' });
+        gsap.set(valuesLines, { autoAlpha: 1, yPercent: 100 });
+        gsap.effects.revealTitle(valuesLines, { stagger: CONFIG.lineStagger });
+      }
+
+      function createSqueezeTrigger() {
+        const screenRect = screen.getBoundingClientRect();
+        const panelRect = visionPanel.getBoundingClientRect();
+        const top = panelRect.top - screenRect.top;
+        const right = screenRect.right - panelRect.right;
+        const bottom = screenRect.bottom - panelRect.bottom;
+        const left = panelRect.left - screenRect.left;
+        const tl = gsap.timeline({ defaults: { ease: 'none' } });
+        tl.to(valuesImage, { clipPath: `inset(${top}px ${right}px ${bottom}px ${left}px)` });
+        tl.to(valuesInner, { x: panelRect.left + panelRect.width / 2 - window.innerWidth / 2, scale: 1 }, 0);
+        triggers.push(ScrollTrigger.create({
+          trigger: section,
+          start: () => `top+=${vh() * CONFIG.squeezeStartOffset} top+=${topOffset()}`,
+          end: () => `top+=${vh() * (1 + CONFIG.squeezeStartOffset)} top+=${topOffset()}`,
+          scrub: CONFIG.scrubAmount, animation: tl, onEnter: hideValuesCopy, onLeaveBack: showValuesCopy,
+        }));
+      }
+      function createParallaxTriggers() {
+        triggers.push(ScrollTrigger.create({
+          trigger: section, start: 'top bottom', end: () => `top top+=${topOffset()}`, scrub: true,
+          animation: gsap.fromTo(valuesInner, { yPercent: CONFIG.parallaxInPercent }, { yPercent: 0, ease: 'none' }),
+        }));
+        const lastGroup = visionCards[visionCards.length - 1].group;
+        if (!lastGroup) return;
+        triggers.push(ScrollTrigger.create({
+          trigger: section, start: 'bottom bottom', end: 'bottom top', scrub: true,
+          animation: gsap.to(lastGroup, { yPercent: CONFIG.parallaxOutPercent, ease: 'none' }),
+        }));
+      }
+
+      const cardScrollStart = (i) => vh() * (1 + CONFIG.squeezeStartOffset) + vh() * CONFIG.cardScrollOffset * i;
+      const cardScrollStep = () => vh() * CONFIG.cardScrollOffset;
+      const fadeOutCard = (card) => gsap.to([card.title, ...card.lines], { autoAlpha: 0, duration: CONFIG.fadeOutDuration, ease: CONFIG.fadeEase, overwrite: 'auto' });
+
+      function showCard(index, direction) {
+        const next = visionCards[index];
+        const prev = direction > 0 ? visionCards[index - 1] : visionCards[index + 1];
+        currentCardIndex = index;
+        if (prev) { prev.reveal?.kill(); fadeOutCard(prev); }
+        next.reveal?.kill();
+        const tl = gsap.timeline();
+        if (index === 0) tl.to(visionSubtitle, { autoAlpha: 1, duration: CONFIG.subtitleFadeDuration, ease: CONFIG.fadeEase, overwrite: 'auto' }, 0);
+        gsap.set([next.title, ...next.lines], { yPercent: 100, autoAlpha: 1 });
+        tl.revealTitle(next.title, { stagger: 0 }, prev ? CONFIG.titleLeadDelay : 0);
+        tl.revealTitle(next.lines, { stagger: CONFIG.lineStagger }, '<15%');
+        next.reveal = tl;
+      }
+      function hideAllCards() {
+        gsap.to(visionSubtitle, { autoAlpha: 0, duration: CONFIG.fadeOutDuration, ease: CONFIG.fadeEase, overwrite: 'auto' });
+        visionCards.forEach((card) => { card.reveal?.kill(); fadeOutCard(card); });
+      }
+      function createWipeTrigger(card, index) {
+        const tl = gsap.timeline({ defaults: { ease: 'none' } });
+        tl.to(card.image, { yPercent: 0 });
+        tl.to(card.mask, { yPercent: 0 }, 0);
+        tl.fromTo(card.scale, { scale: CONFIG.wipeImageZoom }, { scale: 1 }, 0);
+        tl.to(card.overlay, { opacity: CONFIG.coveredOverlayOpacity }, 0);
+        triggers.push(ScrollTrigger.create({
+          trigger: section,
+          start: () => `top+=${cardScrollStart(index) - cardScrollStep() / 2} top+=${topOffset()}`,
+          end: () => `+=${cardScrollStep()}`, scrub: CONFIG.scrubAmount, animation: tl,
+        }));
+      }
+      function createCardTriggers() {
+        visionCards.forEach((card, index) => {
+          if (card.group) createWipeTrigger(card, index);
+          triggers.push(ScrollTrigger.create({
+            trigger: section,
+            start: () => `top+=${cardScrollStart(index)} top+=${topOffset()}`,
+            end: () => `+=${cardScrollStep()}`,
+            onEnter: () => showCard(index, 1),
+            onEnterBack: () => { if (currentCardIndex !== index) showCard(index, -1); },
+            onLeaveBack: () => { if (index === 0) hideAllCards(); },
+          }));
+        });
+      }
+      function measureCardWrapper() {
+        gsap.set(visionWrap, { height: 'auto' });
+        if (isStatic) return;
+        const tallest = Math.max(...visionCards.map((c) => c.element.offsetHeight));
+        gsap.set(visionWrap, { height: tallest });
+      }
+
+      function buildAnimations() {
+        triggers.forEach((t) => t.kill()); triggers = [];
+        collectCards(); resetAnimatedStyles(); revertSplits();
+        isStatic = isNarrow() || prefersReduced();
+        root.classList.toggle('is-static', isStatic);
+        placeGroups();
+        collectCards();
+        if (prefersReduced()) return;
+        valuesLines = splitCopy(valuesContent);
+        visionCards.forEach((card) => { card.lines = splitCopy(card.content); });
+        measureCardWrapper();
+        if (isNarrow()) return;
+        setStartingStates();
+        createSqueezeTrigger();
+        createParallaxTriggers();
+        createCardTriggers();
+        currentCardIndex = 0;
+      }
+
+      function onResize() {
+        const w = window.innerWidth, h = window.innerHeight;
+        if (w === lastW && Math.abs(h - lastH) < CONFIG.browserChromeSlop) return;
+        lastW = w; lastH = h; measureViewportHeight();
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => { buildAnimations(); ScrollTrigger.refresh(); }, CONFIG.resizeDebounce);
+      }
+
+      /* --- init --- */
+      measureViewportHeight();
+      isStatic = isNarrow() || prefersReduced();
+      root.classList.toggle('is-static', isStatic);
+
+      Promise.all([
+        document.fonts?.ready ?? Promise.resolve(),
+        ...[...root.querySelectorAll('img')].map((img) => img.complete ? Promise.resolve() : new Promise((res) => { img.onload = res; img.onerror = res; })),
+      ]).then(() => { buildAnimations(); ScrollTrigger.refresh(); });
+
+      window.addEventListener('resize', onResize, { passive: true });
+    })();
+  </script>
+
+  <!-- block native drag ghost on media (covers Firefox, which ignores CSS user-drag) -->
+  <script>
+    document.addEventListener('dragstart', function (e) {
+      if (e.target.closest('img, video, svg, picture, a')) e.preventDefault();
+    }, { capture: true });
   </script>
 </body>
 
