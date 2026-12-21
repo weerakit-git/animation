@@ -46,7 +46,7 @@
 
     .smb {
       --smb-p: 0;
-      --smb-top: 0px;
+      --smb-top: 16px;
       --smb-shell-w: 1120px;
       --smb-h-top: 88px;
       --smb-h-pill: 64px;
@@ -72,7 +72,9 @@
       display: flex;
       justify-content: center;
       pointer-events: none;
-      padding: calc(var(--smb-p) * var(--smb-pad-top)) calc(var(--smb-p) * var(--smb-pad-side)) 0;
+      /* side padding never below the hero's 56px inset so the bar stays inside the hero frame;
+         eases toward --smb-pad-side as it docks into the pill on scroll */
+      padding: calc(var(--smb-p) * var(--smb-pad-top)) calc(56px + var(--smb-p) * (var(--smb-pad-side) - 56px)) 0;
       will-change: padding;
     }
 
@@ -208,6 +210,10 @@
       padding-top: calc(14px + var(--smb-p) * 6px);
       opacity: 0;
       visibility: hidden;
+      /* closed: never intercept hover — an is-active sub-group forces visibility:visible,
+         which would otherwise leave this absolutely-positioned box as an invisible
+         pointer shield over content scrolling beneath the fixed header. */
+      pointer-events: none;
       transform: translateX(-50%) translateY(-10px) scale(.985);
       transform-origin: center top;
       transition: opacity .3s var(--smb-ease), transform .45s var(--smb-ease), visibility 0s linear .45s;
@@ -216,6 +222,7 @@
     .smb-nav-item.is-open .smb-panel {
       opacity: 1;
       visibility: visible;
+      pointer-events: auto;
       transform: translateX(-50%) translateY(0) scale(1);
       transition: opacity .3s var(--smb-ease), transform .55s var(--smb-ease), visibility 0s linear 0s;
     }
@@ -1362,14 +1369,19 @@
       --tm-line: rgba(0, 0, 0, .1);
       --tm-card: #ffffff;
 
-      --tm-card-w: 824px;
-      --tm-card-h: 528px;
-      --tm-tile-w: 285px;
-      --tm-tile-h: 364px;
+      /* Sized so the viewport shows 5 cards at once (centre card + 2 tiles each side):
+         card-w = panel-w + media-w + pad; tiles slimmed so two fit per side.
+         Tiles taper by distance from centre to form an arc — the JS reads both tile
+         heights: --tm-tile-h-near for the cards next to centre, --tm-tile-h for the outer ones. */
+      --tm-card-w: 660px;
+      --tm-card-h: 470px;
+      --tm-tile-w: 170px;
+      --tm-tile-h: 330px;
+      --tm-tile-h-near: 400px;
       --tm-pad: 6px;
-      --tm-media-w: 330px;
-      --tm-media-h: 516px;
-      --tm-panel-w: 488px;
+      --tm-media-w: 300px;
+      --tm-media-h: 458px;
+      --tm-panel-w: 354px;
       --tm-gap: 16px;
       --tm-r-card: 20px;
       --tm-r-tile: 16px;
@@ -1380,7 +1392,7 @@
       display: flex;
       flex-direction: column;
       justify-content: center;
-      padding: 24px 0 72px;
+      padding: 24px 0 24px;
       background: var(--tm-bg);
       color: var(--tm-ink);
       font-family: 'Inter', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
@@ -1398,7 +1410,8 @@
     }
 
     .tm-stage:focus-visible {
-      outline: 2px solid var(--tm-ink);
+      /* subtle focus ring — the old solid-black inset outline read as a dark frame over the cards */
+      outline: 2px solid rgba(10, 10, 10, .18);
       outline-offset: -4px;
     }
 
@@ -1697,6 +1710,7 @@
         --tm-card-h: 424px;
         --tm-tile-w: 228px;
         --tm-tile-h: 292px;
+        --tm-tile-h-near: 292px;
         --tm-media-w: 264px;
         --tm-media-h: 412px;
         --tm-panel-w: 390px;
@@ -2472,6 +2486,203 @@
         gap: 20px;
       }
     }
+
+    /* =========================================================
+       Clients / Logos  (scoped under .clients)
+       ========================================================= */
+    .clients {
+      background: #ffffff;
+      color: #0a0a0a;
+      padding: clamp(28px, 3.5vw, 44px) clamp(24px, 5vw, 64px) clamp(48px, 6vw, 80px);
+      text-align: center;
+    }
+
+    .clients-head {
+      font-size: clamp(20px, 2.4vw, 30px);
+      font-weight: 600;
+      letter-spacing: -.01em;
+      margin: 0 0 clamp(32px, 4vw, 52px);
+    }
+
+    .clients-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: clamp(28px, 4vw, 48px) clamp(16px, 2vw, 28px);
+      max-width: 1040px;
+      margin: 0 auto;
+      align-items: center;
+      justify-items: center;
+    }
+
+    .clients-grid img {
+      height: clamp(112px, 13vw, 128px);
+      width: auto;
+      max-width: 100%;
+      object-fit: contain;
+      transition: transform .3s ease, opacity .3s ease;
+    }
+
+    .clients-grid img:hover {
+      transform: scale(1.05);
+    }
+
+    @media (max-width: 720px) {
+      .clients-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 460px) {
+      .clients-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    /* =========================================================
+       Contact CTA  (scoped under .contact-cta)
+       ========================================================= */
+    .contact-cta {
+      position: relative;
+      isolation: isolate;
+      min-height: clamp(440px, 56vw, 620px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: clamp(72px, 10vw, 120px) clamp(24px, 5vw, 64px);
+      color: #fff;
+      overflow: hidden;
+    }
+
+    /* taller than the section so the scroll parallax/zoom never reveals an edge (about-style) */
+    .contact-cta__bg {
+      position: absolute;
+      top: -20%;
+      left: 0;
+      right: 0;
+      height: 140%;
+      z-index: -2;
+      background: #0a1424 url("image/data_center_01.jpg") center / cover no-repeat;
+      will-change: transform;
+    }
+
+    /* dark blue overlay so white text stays readable over the industrial photo */
+    .contact-cta__bg::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(14, 28, 52, .72), rgba(10, 20, 40, .82));
+    }
+
+    .contact-cta__eyebrow {
+      margin: 0 0 clamp(14px, 1.8vw, 20px);
+      font-size: clamp(11px, 1.1vw, 13px);
+      font-weight: 600;
+      letter-spacing: .22em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, .72);
+      opacity: 0;
+      transform: translateY(14px);
+      transition: opacity .7s var(--smb-ease), transform .7s var(--smb-ease);
+    }
+
+    .contact-cta__title {
+      margin: 0 0 clamp(28px, 4vw, 40px);
+      font-size: clamp(32px, 5.2vw, 60px);
+      font-weight: 600;
+      letter-spacing: -.02em;
+      line-height: 1.04;
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity .7s var(--smb-ease) .08s, transform .7s var(--smb-ease) .08s;
+    }
+
+    /* "Read story"-style button (same mechanism as .tm-cta so it's buttery):
+       button width is fixed, the icon is absolutely positioned so nothing reflows.
+       On hover the label shrinks, the circle scales in from the right, arrow slides in. */
+    .contact-cta__btn {
+      --cta-h: 52px;
+      box-sizing: border-box;
+      position: relative;
+      display: flex;
+      align-items: center;
+      height: var(--cta-h);
+      text-decoration: none;
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity .7s var(--smb-ease) .16s, transform .7s var(--smb-ease) .16s;
+    }
+
+    .contact-cta__label,
+    .contact-cta__icon {
+      box-sizing: border-box;
+      height: var(--cta-h);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+      border-radius: 999px;
+      color: #0a1424;
+      background: #fff;
+      transition: all .5s cubic-bezier(.165, .84, .44, 1);
+    }
+
+    .contact-cta__label {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      /* generous inset so the text keeps breathing room after the label shrinks
+         on hover (the shrink eats ~56px of width to make room for the circle) */
+      padding-inline: 46px;
+      font-size: clamp(14px, 1.3vw, 16px);
+      font-weight: 600;
+    }
+
+    .contact-cta__icon {
+      position: absolute;
+      right: 0;
+      width: var(--cta-h);
+      scale: 0;
+      transform-origin: left center;
+    }
+
+    .contact-cta__arrow {
+      display: grid;
+      place-items: center;
+      width: 100%;
+      height: 100%;
+      transform: translateX(-100%);
+      transition: all .3s cubic-bezier(.165, .84, .44, 1) .1s;
+    }
+
+    .contact-cta__arrow svg {
+      display: block;
+      width: 18px;
+      height: 18px;
+    }
+
+    .contact-cta__btn:hover .contact-cta__label,
+    .contact-cta__btn:focus-visible .contact-cta__label {
+      width: calc(100% - 56px);
+    }
+
+    .contact-cta__btn:hover .contact-cta__icon,
+    .contact-cta__btn:focus-visible .contact-cta__icon {
+      scale: 1;
+    }
+
+    .contact-cta__btn:hover .contact-cta__arrow,
+    .contact-cta__btn:focus-visible .contact-cta__arrow {
+      transform: translateX(0);
+    }
+
+    .contact-cta.in .contact-cta__eyebrow,
+    .contact-cta.in .contact-cta__title,
+    .contact-cta.in .contact-cta__btn {
+      opacity: 1;
+      transform: translateY(0);
+    }
   </style>
 </head>
 
@@ -3098,6 +3309,37 @@
       </div>
     </section>
 
+    <!-- ============ 6) Our Clients ============ -->
+    <section class="clients" aria-label="Our clients">
+      <h2 class="clients-head">Our Clients</h2>
+
+      <div class="clients-grid">
+        <img src="logo/1795667900241-AGC-Logo-with-Classic-Japanese-Text.webp" alt="AGC" loading="lazy" draggable="false" />
+        <img src="logo/1795667903556-AOT-AVSEC-Blue-Aviation-Security-Logo.webp" alt="AOT AVSEC" loading="lazy" draggable="false" />
+        <img src="logo/1795667906953-Bold-Blue-TK-Circle-Logo.webp" alt="TK" loading="lazy" draggable="false" />
+        <img src="logo/1795667910013-EGAT-Career-Logo-with-Thailand-Map.webp" alt="EGAT Career" loading="lazy" draggable="false" />
+        <img src="logo/1795667915328-Lotus-Teal-and-Gold-Logo.webp" alt="Lotus's" loading="lazy" draggable="false" />
+        <img src="logo/1795667920154-PTT-Logo-on-White-Background.webp" alt="PTT" loading="lazy" draggable="false" />
+        <img src="logo/1795667927268-Thonburi-Healthcare-Group-Logo.webp" alt="Thonburi Healthcare Group" loading="lazy" draggable="false" />
+        <img src="logo/1795667930585-U-Tapao-Pattaya-Airport-Logo.webp" alt="U-Tapao Pattaya International Airport" loading="lazy" draggable="false" />
+      </div>
+    </section>
+
+    <!-- ============ 7) Contact CTA ============ -->
+    <section class="contact-cta" id="contact" aria-label="Contact us">
+      <div class="contact-cta__bg" aria-hidden="true"></div>
+      <p class="contact-cta__eyebrow">Get in touch</p>
+      <h2 class="contact-cta__title">Contact Us</h2>
+      <a class="contact-cta__btn" href="mailto:hello@core.th" aria-label="Contact Us">
+        <span class="contact-cta__label">Contact Us</span>
+        <span class="contact-cta__icon" aria-hidden="true"><span class="contact-cta__arrow"><svg width="18" height="18"
+              viewBox="0 0 24 24" fill="none">
+              <path d="M4 12h15M13 6l6 6-6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
+                stroke-linejoin="round" />
+            </svg></span></span>
+      </a>
+    </section>
+
   </main>
 
   <!-- ============ Footer ============ -->
@@ -3292,23 +3534,22 @@
       const apply = (p) => {
         if (p <= 0.001) { hero.style.clipPath = ''; if (frame) frame.style.opacity = '0'; if (inner) inner.style.transform = ''; return; }
         const inset = MAX_INSET * p, r = MAX_RADIUS * p;
-        hero.style.clipPath = `inset(${inset}px round ${r}px)`;
+        // Top flush to the edge (0 inset); squeeze only right/bottom/left. Round only the bottom
+        // corners (clip-path inset round order: TL TR BR BL).
+        hero.style.clipPath = `inset(0px ${inset}px ${inset}px ${inset}px round 0px 0px ${r}px ${r}px)`;
         // push the text block inward by the same inset so it keeps its gap from the squeezed edge
         if (inner) inner.style.transform = `translateX(${inset}px)`;
         if (frame) {
-          frame.style.top = frame.style.right = frame.style.bottom = frame.style.left = inset + 'px';
-          frame.style.borderRadius = r + 'px';
+          frame.style.top = '0px';
+          frame.style.right = frame.style.bottom = frame.style.left = inset + 'px';
+          frame.style.borderRadius = `0px 0px ${r}px ${r}px`;
           frame.style.opacity = String(Math.min(1, p * 2));
         }
       };
-      ScrollTrigger.create({
-        trigger: hero,
-        start: 'top top',
-        end: 'center top',   // squeeze completes after scrolling ~half the hero
-        scrub: true,
-        onUpdate: (s) => apply(s.progress),
-        onRefresh: (s) => apply(s.progress),
-      });
+      // Show the framed/squeezed look immediately — no scroll needed. Fully applied at load and
+      // kept fixed (re-applied on resize so the inset stays correct across viewport changes).
+      apply(1);
+      window.addEventListener('resize', () => apply(1));
     })();
 
     /* ============ Hero title + description — split-line reveal ============ */
@@ -3465,6 +3706,21 @@
       }
     })();
 
+    /* ============ Contact CTA — background parallax + slow zoom (about-style) ============ */
+    (function () {
+      const sec = document.querySelector('.contact-cta');
+      if (!sec || REDUCE) return;
+      const bg = sec.querySelector('.contact-cta__bg');
+      if (!bg) return;
+      // image drifts (yPercent) and slowly zooms out across the full scroll pass; the 140%-tall
+      // bg (CSS) gives headroom so no edge is ever revealed. scrub:0.85 for a floaty catch-up.
+      gsap.fromTo(bg, { yPercent: -8, scale: 1.2 },
+        {
+          yPercent: 8, scale: 1, ease: 'none',
+          scrollTrigger: { trigger: sec, start: 'top bottom', end: 'bottom top', scrub: 0.85, invalidateOnRefresh: true }
+        });
+    })();
+
     /* ============ SelectedWorks — Osmo queued rise+fade reveal (ported from services.vue / useQueuedReveal) ============ */
     (function () {
       const root = document.querySelector('.sw-root');
@@ -3583,18 +3839,33 @@
         const cs = getComputedStyle(root);
         const cardW = num(cs, '--tm-card-w'), cardH = num(cs, '--tm-card-h');
         const tileW = num(cs, '--tm-tile-w'), tileH = num(cs, '--tm-tile-h');
+        // tiles taper by distance from centre → cards next to the active one are taller.
+        // falls back to tileH if --tm-tile-h-near is unset (e.g. uniform breakpoints).
+        const tileHNearRaw = num(cs, '--tm-tile-h-near');
+        const tileHNear = isNaN(tileHNearRaw) ? tileH : tileHNearRaw;
         const pad = num(cs, '--tm-pad'), mediaW = num(cs, '--tm-media-w'), mediaH = num(cs, '--tm-media-h');
         const rCard = num(cs, '--tm-r-card'), rTile = num(cs, '--tm-r-tile');
         const mediaLeft = cardW - pad - mediaW;
-        const insetX = (mediaW - tileW) / 2, insetY = (mediaH - tileH) / 2;
+        const insetX = (mediaW - tileW) / 2;
+        // tile width is uniform (even horizontal spacing); only the collapsed height varies.
+        // returns the clip-paths / transforms that morph the full card down to a tile of height `th`.
+        const tile = (th) => {
+          const insetY = (mediaH - th) / 2;
+          return {
+            tileW, tileH: th, insetX, insetY,
+            tileX: mediaLeft + insetX, tileY: pad + insetY,
+            mediaClip: `inset(${insetY}px ${insetX}px round ${rTile}px)`,
+            sheetClip: `inset(${pad + insetY + 1}px ${cardW - mediaLeft - insetX - tileW + 1}px ${cardH - pad - insetY - th + 1}px ${mediaLeft + insetX + 1}px round ${rCard}px)`,
+            imgScale: th / mediaH, shadowSX: tileW / cardW, shadowSY: th / cardH,
+          };
+        };
         return {
-          cardW, cardH, tileW, tileH, gap: num(cs, '--tm-gap'), insetX, insetY,
-          tileX: mediaLeft + insetX, tileY: pad + insetY,
-          mediaClip: `inset(${insetY}px ${insetX}px round ${rTile}px)`,
+          cardW, cardH, tileW, gap: num(cs, '--tm-gap'),
           mediaClipOpen: `inset(0px round ${rTile}px)`,
-          sheetClip: `inset(${pad + insetY + 1}px ${cardW - mediaLeft - insetX - tileW + 1}px ${cardH - pad - insetY - tileH + 1}px ${mediaLeft + insetX + 1}px round ${rCard}px)`,
           sheetClipOpen: `inset(0px round ${rCard}px)`,
-          imgScale: tileH / mediaH, shadowSX: tileW / cardW, shadowSY: tileH / cardH,
+          tile,
+          // distance 1 (adjacent to centre) → taller "near" tile; distance ≥2 → outer tile
+          tileForDist: (d) => tile(d <= 1 ? tileHNear : tileH),
         };
       }
       function layout() {
@@ -3610,13 +3881,22 @@
           const active = i === index;
           p.el.classList.toggle('is-active', active);
           p.el.classList.toggle('is-prev', i === prevIndex);
-          const cx = active ? visLeft[i] : visLeft[i] - G.tileX;
-          p.el.style.transform = `translate3d(${cx}px,0,0)`;
-          p.sheet.style.clipPath = active ? G.sheetClipOpen : G.sheetClip;
-          p.media.style.clipPath = active ? G.mediaClipOpen : G.mediaClip;
-          p.img.style.transform = `scale(${active ? 1 : G.imgScale})`;
-          p.logo.style.transform = active ? 'translate3d(0,0,0)' : `translate3d(${G.insetX}px,${-G.insetY}px,0)`;
-          p.shadow.style.transform = active ? 'translate3d(0,0,0)' : `translate3d(${G.tileX}px,${G.tileY}px,0) scale(${G.shadowSX},${G.shadowSY})`;
+          if (active) {
+            p.el.style.transform = `translate3d(${visLeft[i]}px,0,0)`;
+            p.sheet.style.clipPath = G.sheetClipOpen;
+            p.media.style.clipPath = G.mediaClipOpen;
+            p.img.style.transform = 'scale(1)';
+            p.logo.style.transform = 'translate3d(0,0,0)';
+            p.shadow.style.transform = 'translate3d(0,0,0)';
+          } else {
+            const t = G.tileForDist(Math.abs(i - index));
+            p.el.style.transform = `translate3d(${visLeft[i] - t.tileX}px,0,0)`;
+            p.sheet.style.clipPath = t.sheetClip;
+            p.media.style.clipPath = t.mediaClip;
+            p.img.style.transform = `scale(${t.imgScale})`;
+            p.logo.style.transform = `translate3d(${t.insetX}px,${-t.insetY}px,0)`;
+            p.shadow.style.transform = `translate3d(${t.tileX}px,${t.tileY}px,0) scale(${t.shadowSX},${t.shadowSY})`;
+          }
         });
         dots.forEach((d, i) => d.classList.toggle('is-active', i === index));
         const centre = visLeft[index] + G.cardW / 2;
@@ -3950,6 +4230,20 @@
     document.addEventListener('dragstart', function (e) {
       if (e.target.closest('img, video, svg, picture, a')) e.preventDefault();
     }, { capture: true });
+  </script>
+
+  <!-- Contact CTA reveal — IntersectionObserver (not ScrollTrigger onEnter, which fights Lenis) -->
+  <script>
+    (function () {
+      const cta = document.querySelector('.contact-cta');
+      if (!cta) return;
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reduce || !('IntersectionObserver' in window)) { cta.classList.add('in'); return; }
+      const io = new IntersectionObserver((entries) => {
+        if (entries.some((e) => e.isIntersecting)) { cta.classList.add('in'); io.disconnect(); }
+      }, { threshold: 0.25, rootMargin: '0px 0px -10% 0px' });
+      io.observe(cta);
+    })();
   </script>
 </body>
 
